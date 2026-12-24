@@ -115,8 +115,8 @@ func _nav_tile(item: Array) -> Button:
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(Kit.icon(item[0], 56))
 	var cap := Kit.centered(Kit.label(item[1], 18))
-	cap.ready.connect(func() -> void: Kit.fit(cap, 104.0))
 	v.add_child(cap)
+	cap.ready.connect(func() -> void: Kit.fit(cap, 104.0))
 	b.add_child(v)
 	if item[3] > 0:
 		Kit.badge(b, item[3])

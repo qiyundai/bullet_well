@@ -9,7 +9,8 @@ var _combo: Label
 var _combo_bar: ProgressBar
 var _biome_bar: ProgressBar
 var _powers: HBoxContainer
-var _perks: BoxContainer
+var _perks: Container
+var _perk_width := 0.0
 var _place: Label
 var _banner: VBoxContainer
 var _banner_title: Label
@@ -143,7 +144,9 @@ func _build_tall(safe: Vector2) -> void:
 	_powers = Kit.hbox(8)
 	_powers.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(_powers)
-	_perks = Kit.hbox(2)
+	_perks = HFlowContainer.new()
+	_perks.add_theme_constant_override("h_separation", 2)
+	_perks.add_theme_constant_override("v_separation", 2)
 	_perks.modulate.a = 0.85
 	_perks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	v.add_child(_perks)
@@ -199,6 +202,7 @@ func _build_wide() -> void:
 	row.add_child(pause)
 	right.add_child(row)
 	_perks = Kit.vbox(8)
+	_perk_width = inset + w - 50.0 - 14.0
 	_perks.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	right.add_child(_perks)
 
@@ -301,8 +305,10 @@ func _sync_perks() -> void:
 			if n > 0:
 				var r := Kit.hbox(10)
 				r.add_child(Kit.icon("perks/" + p.id, 40))
-				r.add_child(Kit.label(p.name + (" x%d" % n if n > 1 else ""), 20, Kit.CREAM))
+				var l := Kit.label(p.name + (" x%d" % n if n > 1 else ""), 20, Kit.CREAM)
+				r.add_child(l)
 				_perks.add_child(r)
+				Kit.fit(l, _perk_width)
 			continue
 		for i in game.perk(p.id):
 			_perks.add_child(Kit.icon("perks/" + p.id, 34))

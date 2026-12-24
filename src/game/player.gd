@@ -12,6 +12,7 @@ const FEET := 35.0
 const HALF_W := 14.0
 const COYOTE := 0.1
 const BUFFER := 0.13
+const PACK_W := 76.0
 
 var game: Game
 var vel := Vector2.ZERO
@@ -37,6 +38,9 @@ var _visual := Node2D.new()
 var _body := Sprite2D.new()
 var _hat := Sprite2D.new()
 var _shield := Sprite2D.new()
+var _pack := Node2D.new()
+var _flames: Array[Sprite2D] = []
+var _smoke_t := 0.0
 var _foot_color := Color.WHITE
 var _corpse_spin := 0.0
 var _trail_colors: Array = []
@@ -50,6 +54,19 @@ func setup(g: Game) -> void:
 	_foot_color = Save.equipped("character").foot
 	z_index = 6
 	add_child(_visual)
+	_visual.add_child(_pack)
+	var tanks := Sprite2D.new()
+	tanks.texture = DB.tex("fx/jetpack")
+	tanks.scale = Vector2.ONE * (PACK_W / tanks.texture.get_width())
+	for s: float in [-1.0, 1.0]:
+		var f := Sprite2D.new()
+		f.centered = false
+		f.position = Vector2(s * PACK_W * 0.36, tanks.texture.get_height() * tanks.scale.y * 0.5 - 5.0)
+		_pack.add_child(f)
+		_flames.append(f)
+	_pack.add_child(tanks)
+	_pack.position = Vector2(0, 5)
+	_pack.visible = false
 	_body.texture = DB.tex("characters/" + char_id)
 	_body.scale = Vector2.ONE * (66.0 / _body.texture.get_height())
 	_visual.add_child(_body)
@@ -148,7 +165,12 @@ func _tick_jet(dt: float) -> void:
 	vel.y = move_toward(vel.y, -900.0, 5200.0 * dt)
 	floor_plat = null
 	invuln = maxf(invuln, 0.5)
-	game.fx.puff(position + Vector2(randf_range(-9, 9), 36), Color("ffb03c"), 2, 90.0)
+	_smoke_t -= dt
+	if _smoke_t <= 0.0:
+		_smoke_t = 0.03
+		for s: float in [-1.0, 1.0]:
+			game.fx.smoke(position + Vector2(s * PACK_W * 0.36, 62), 20.0, Vector2(0, 120))
+		game.fx.puff(position + Vector2(randf_range(-28, 28), 56), Color("ffb03c"), 1, 90.0)
 
 
 func _tick_jump(dt: float) -> void:
@@ -299,6 +321,12 @@ func _animate(dt: float, ax: float) -> void:
 	var moving := absf(ax) > 0.05 and floor_plat != null
 	_foot_phase = _foot_phase + 14.0 * dt if moving else lerpf(_foot_phase, 0.0, 0.2)
 	_visual.modulate.a = 0.45 if invuln > 0.0 and jet <= 0.0 and fmod(_time, 0.16) < 0.08 else 1.0
+	_pack.visible = alive and (jet > 0.0 or position.y > jet_until)
+	if _pack.visible:
+		for f in _flames:
+			f.texture = game.fx.flame_frame()
+			f.scale = Vector2.ONE * (19.0 / f.texture.get_width()) * Vector2(1.0, randf_range(0.85, 1.2))
+			f.offset.x = -f.texture.get_width() * 0.5
 	_shield.visible = shields > 0
 	if _shield.visible:
 		_shield.scale = Vector2.ONE * (0.78 + 0.03 * sin(_time * 5.0) + 0.08 * (shields - 1))

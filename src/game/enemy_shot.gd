@@ -10,6 +10,7 @@ var radius := 9.0
 var dead := false
 var delay := 0.0       # shows a warning line first
 var _t := 0.0
+var _tex: Texture2D
 
 
 func setup(g: Game, pos: Vector2, v: Vector2, k: String, grav: float, wait := 0.0) -> void:
@@ -20,9 +21,12 @@ func setup(g: Game, pos: Vector2, v: Vector2, k: String, grav: float, wait := 0.
 	gravity = grav
 	delay = wait
 	z_index = 5
+	_tex = DB.tex("shots/enemy_" + k)
 
 
 func tick(dt: float) -> void:
+	if dead:
+		return
 	_t += dt
 	queue_redraw()
 	if delay > 0.0:
@@ -30,6 +34,8 @@ func tick(dt: float) -> void:
 		return
 	vel.y += gravity * dt
 	position += vel * dt
+	if kind == "fire" and randf() < 14.0 * dt:
+		game.fx.puff(position, Color("ffb03c"), 1, 40.0)
 	dead = position.x < Game.LEFT or position.x > Game.RIGHT or absf(position.y - game.cam_y) > game.view_h * 0.5 + 220.0
 	if dead:
 		if position.x < Game.LEFT or position.x > Game.RIGHT:
@@ -47,12 +53,14 @@ func _draw() -> void:
 		var a := 0.25 + 0.35 * absf(sin(_t * 16.0))
 		draw_dashed_line(Vector2.ZERO, vel.normalized() * 1500.0, Color(c, a), 5.0, 18.0)
 		return
-	if kind == "ice":
-		var d := vel.normalized()
-		var n := d.orthogonal()
-		for s: Array in [[Color.BLACK, 1.35], [Color.WHITE, 1.1], [c, 0.85]]:
-			draw_colored_polygon(PackedVector2Array([d * 24 * s[1], n * 9 * s[1] - d * 12 * s[1], -n * 9 * s[1] - d * 12 * s[1]]), s[0])
+	var h := 2.0 * (radius + 5.0)
+	var size := Vector2(h * _tex.get_width() / _tex.get_height(), h)
+	if kind == "fire" or kind == "ice":
+		var a := vel.angle()
+		draw_set_transform(Vector2.ZERO, a, Vector2(1.0, -1.0 if absf(a) > PI * 0.5 else 1.0))
+		draw_texture_rect(_tex, Rect2(Vector2(radius + 6.0 - size.x, -h * 0.5), size), false)
 		return
-	draw_circle(Vector2.ZERO, radius + 4.0, Color.BLACK)
-	draw_circle(Vector2.ZERO, radius + 1.0, Color.WHITE)
-	draw_circle(Vector2.ZERO, radius - 1.5, c)
+	# Faces rock from side to side, plain shapes spin.
+	var turn := sin(_t * 9.0) * 0.35 if kind == "spore" or kind == "crawl" else _t * 7.0 * (-1.0 if vel.x < 0.0 else 1.0)
+	draw_set_transform(Vector2.ZERO, turn)
+	draw_texture_rect(_tex, Rect2(-size * 0.5, size), false)

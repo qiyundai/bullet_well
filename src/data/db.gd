@@ -267,4 +267,4 @@ static func xp_for_level(level: int) -> int:
 
 static func tex(path: String) -> Texture2D:
 	var p := "res://assets/sprites/%s.png" % path
-	return load(p) if ResourceLoader.exists(p) else preload("res://icon.svg")
+	return Art.keep(p) if ResourceLoader.exists(p) else preload("res://icon.svg")

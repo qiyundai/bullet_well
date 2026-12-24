@@ -90,6 +90,7 @@ func _unhandled_input(e: InputEvent) -> void:
 
 ## Desktop: keeps exactly one control focused, hides an idle cursor, shows prompts.
 func _process(d: float) -> void:
+	Art.warm()
 	if not Device.pc:
 		return
 	_mouse_idle += d

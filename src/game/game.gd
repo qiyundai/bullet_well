@@ -433,6 +433,7 @@ func on_boss_gone(b: Boss, killed: bool) -> void:
 	hitstop(0.12)
 	shake(18.0)
 	fx.ring(b.position, Color.WHITE, 260.0)
+	fx.blast(b.position + Vector2(0, 60), 85.0)
 	Sfx.play("boss_down")
 	for s in shots:
 		s.dead = true
@@ -676,7 +677,7 @@ func kill_enemy(e: Enemy, bounces: int, bonus: int, how: String) -> void:
 
 func explode(pos: Vector2, r: float, hurts_player: bool, bonus: int) -> void:
 	fx.ring(pos, Color("ffb03c"), r * 1.15)
-	fx.burst(pos, Color("ff6a1f"), 22)
+	fx.blast(pos, r)
 	shake(11.0)
 	Sfx.play("explode")
 	for i in enemies.size():

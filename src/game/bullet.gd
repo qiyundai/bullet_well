@@ -1,6 +1,13 @@
 class_name Bullet extends Node2D
 
 const FORGIVE := 0.3
+## Shots whose look comes from what they do, so the party popper can borrow them.
+const ART := {"seek": "homing", "wave": "zapper", "return": "boomerang", "freeze": "freeze", "gold": "golden",
+	"wrap": "cosmic", "rocket": "rocket", "stick": "crossbow", "rail": "rail", "flame": "flame"}
+const SPINS := {"boomerang": 17.0, "ball": 7.0, "shotgun": 9.0, "zapper": 11.0, "cosmic": 0.0, "bubble": 0.0}
+## Drawn height compared with a plain ball of the same hit size.
+const BULK := {"homing": 1.35, "rocket": 1.15, "rail": 0.8, "crossbow": 1.05, "minigun": 1.0, "boomerang": 1.25, "zapper": 1.35,
+	"cosmic": 1.4, "flame": 1.25}
 
 var game: Game
 var vel := Vector2.ZERO
@@ -19,6 +26,10 @@ var _near_done := false
 var _trail: PackedVector2Array = []
 var _hit: Array = []
 var _color := Color("ff8a2a")
+var _art := "blaster"
+var _tex: Texture2D
+var _gray: Texture2D
+var _smoke_t := 0.0
 
 
 func setup(g: Game, pos: Vector2, v: Vector2, data: Dictionary, sp: String) -> void:
@@ -42,8 +53,14 @@ func setup(g: Game, pos: Vector2, v: Vector2, data: Dictionary, sp: String) -> v
 		"rail": _color = Color("7ffcff")
 		"flame": _color = Color("ff6a1f")
 		"seek": _color = Color("ff4b55")
-	if data.id == "bubble":
-		_color = Color("ff9ad5")
+	match String(data.id):
+		"bubble": _color = Color("ff9ad5")
+		"ball": _color = Color("6fe04a")
+		"revolver": _color = Color("7db4ff")
+		"minigun": _color = Color("ffd23c")
+	_art = ART.get(sp, "blaster" if data.id == "party" else String(data.id))
+	_tex = DB.tex("shots/" + _art)
+	_gray = DB.tex("shots/safe/" + _art)
 
 
 func harmless() -> bool:
@@ -71,6 +88,11 @@ func tick(dt: float) -> void:
 		_seek(dt)
 	elif game.perk("eye") > 0 and not catching:
 		_steer(dt)
+	if special == "seek" or special == "rocket":
+		_smoke_t -= dt
+		if _smoke_t <= 0.0:
+			_smoke_t = 0.045
+			game.fx.smoke(position - vel.normalized() * 26.0, 17.0, -vel * 0.06)
 	_trail.append(position)
 	if _trail.size() > 9:
 		_trail.remove_at(0)
@@ -100,6 +122,8 @@ func _seek(dt: float) -> void:
 	vel = vel.move_toward(want, 2600.0 * dt)
 	if game.boss.position.distance_to(position) < game.boss.radius and game.boss._hurt <= 0.0:
 		dead = true
+		game.fx.blast(position, 62.0)
+		Sfx.play("explode", 0.6)
 		game.boss.damage(1)
 
 
@@ -240,17 +264,36 @@ func _expire() -> void:
 
 
 func _draw() -> void:
-	var safe := harmless()
-	if special == "seek":
-		safe = false
+	var safe := harmless() and special != "seek"
 	var c := Color(0.75, 0.75, 0.75) if safe else _color
 	var n := _trail.size()
-	for i in n:
-		draw_circle(_trail[i] - position, radius * (0.25 + 0.55 * i / float(n)), Color(c, 0.10 + 0.4 * i / float(n)))
+	if _art != "bubble":
+		for i in n - 1:
+			var k := (i + 1.0) / n
+			draw_line(_trail[i] - position, _trail[i + 1] - position, Color(c, 0.06 + 0.42 * k), radius * (0.35 + 1.0 * k))
 	var r := radius
+	var tint := Color(1, 1, 1, 0.72 if safe else 1.0)
 	if special == "flame":
 		r *= 0.6 + age
-		c = c.lerp(Color(0.3, 0.3, 0.3), clampf(age * 1.4, 0, 1))
-	draw_circle(Vector2.ZERO, r + 3.0, Color(0, 0, 0, 0.5 if safe else 1.0))
-	draw_circle(Vector2.ZERO, r + 0.6, Color(1, 1, 1, 0.5 if safe else 1.0))
-	draw_circle(Vector2.ZERO, r - 1.2, Color(c, 0.6 if safe else 1.0))
+		var burnt := clampf((age - 0.25) * 2.6, 0.0, 1.0)
+		tint = Color(1.0 - 0.55 * burnt, 1.0 - 0.6 * burnt, 1.0 - 0.6 * burnt, 1.0 - 0.45 * burnt)
+	var tex := _gray if safe else _tex
+	var h := 2.0 * (r + 3.5) * float(BULK.get(_art, 1.0))
+	var size := Vector2(h * tex.get_width() / tex.get_height(), h)
+	if SPINS.has(_art):
+		if _art == "bubble":
+			size *= Vector2(1.0 + 0.07 * sin(age * 9.0), 1.0 - 0.07 * sin(age * 9.0))
+		draw_set_transform(Vector2.ZERO, age * float(SPINS[_art]) * (-1.0 if vel.x < 0.0 else 1.0))
+		draw_texture_rect(tex, Rect2(-size * 0.5, size), false, tint)
+		return
+	# The nose sits on the hit circle and the tail hangs behind it, so near misses are honest.
+	var a := vel.angle()
+	draw_set_transform(Vector2.ZERO, a, Vector2(1.0, -1.0 if absf(a) > PI * 0.5 else 1.0))
+	var tail := r + 5.0 - size.x
+	if special == "seek" or special == "rocket":
+		var f := game.fx.flame_frame()
+		var fs := Vector2(h * 0.62, h * 0.62 * f.get_height() / f.get_width())
+		draw_set_transform(Vector2.ZERO, a + PI * 0.5)
+		draw_texture_rect(f, Rect2(Vector2(-fs.x * 0.5, -tail - h * 0.12), fs), false, Color(1, 1, 1, tint.a))
+		draw_set_transform(Vector2.ZERO, a, Vector2(1.0, -1.0 if absf(a) > PI * 0.5 else 1.0))
+	draw_texture_rect(tex, Rect2(Vector2(tail, -size.y * 0.5), size), false, tint)

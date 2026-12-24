@@ -5,7 +5,7 @@ A one-more-try climbing game for PC, iOS and Android, made with Godot 4.7. Your 
 - `src/core` save data, ads, purchases, sound. `src/data/db.gd` holds every biome, gun, character, perk, price and goal: most balancing happens there.
 - `src/game` one run: player, gun, bullets, enemies, bosses, level generation.
 - `src/ui` menus, HUD and touch controls, built in code.
-- `tools` rebuilds art slices, icons and audio, plus `preflight.py`.
+- `tools` rebuilds art slices (`build_assets.py`, then `build_effects.py` for shots, blasts and boss faces), icons and audio, plus `preflight.py`.
 - `legacy` the original prototype and its art packs. Not used or exported.
 
 Keyboard: A/D or arrows to run, Space/W/Up to jump (hold for height), Esc to pause, F11 for fullscreen. Controllers work everywhere.
@@ -38,6 +38,7 @@ godot --headless --path . res://tests/flow.tscn      # menu, touch, death, reviv
 godot --headless --path . res://tests/pc.tscn        # PC edition by keyboard and controller events
 godot --headless --path . res://tests/sim.tscn -- mode=play runs=60 limit=25     # balance
 godot --headless --path . res://tests/sim.tscn -- mode=cover from=0 runs=4 max=640  # every biome
+godot --path . res://tests/layout.tscn -- edition=pc shape=1280x800 part=new|rich|run  # text that is cut off or spills out
 godot --path . res://tests/shots.tscn -- out=shots part=menus|play|over          # screenshots
 ```
 

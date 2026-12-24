@@ -8,7 +8,16 @@ func _init(a: App) -> void:
 	var g := a.game
 	var held := cards()
 	if not g.perks.is_empty():
-		box.add_child(held)
+		if a.wide() or g.perks.size() <= 6:
+			box.add_child(held)
+		else:
+			# A long list scrolls so the buttons always stay on screen.
+			var s := ScrollContainer.new()
+			s.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+			s.scroll_deadzone = 12
+			s.custom_minimum_size.y = a.view_size().y * 0.36
+			s.add_child(held)
+			box.add_child(s)
 		for p: Dictionary in DB.PERKS:
 			if g.perk(p.id) > 0:
 				var r := Kit.hbox(12)

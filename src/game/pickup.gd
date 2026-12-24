@@ -21,9 +21,11 @@ func setup(g: Game, k: String, pos: Vector2, v := Vector2.ZERO) -> void:
 	_falls = v != Vector2.ZERO
 	_t = pos.x * 0.01 + pos.y * 0.013
 	z_index = 2
-	_sprite.texture = DB.tex("guns/rocket" if k == "charge" else "pickups/" + k)
+	_sprite.texture = DB.tex("shots/homing" if k == "charge" else "pickups/" + k)
 	_base = (30.0 if k == "coin" else 38.0 if k == "gem" else 50.0) / maxf(_sprite.texture.get_width(), _sprite.texture.get_height())
 	add_child(_sprite)
+	if k == "charge":
+		_sprite.rotation = -PI * 0.25
 	if not is_coin():
 		var glow := Sprite2D.new()
 		glow.texture = Art.ring()

@@ -36,7 +36,29 @@ func _ready() -> void:
 				ok(ResourceLoader.exists("res://assets/sprites/%ss/%s.png" % [kind, i.id]), "art %s/%s" % [kind, i.id])
 	for p: Dictionary in DB.PERKS: ok(ResourceLoader.exists("res://assets/sprites/perks/%s.png" % p.id), "perk art " + p.id)
 	for p: String in DB.POWERUPS: ok(ResourceLoader.exists("res://assets/sprites/pickups/%s.png" % p), "pickup art " + p)
-	for b: String in DB.BOSSES: ok(ResourceLoader.exists("res://assets/sprites/bosses/%s.png" % b), "boss art " + b)
+	for b: String in DB.BOSSES:
+		for f: String in ["", "_attack", "_hurt", "_beaten"]:
+			ok(ResourceLoader.exists("res://assets/sprites/bosses/%s%s.png" % [b, f]), "boss art " + b + f)
+	var shots: Array = Bullet.ART.values() + EnemyShot.COLORS.keys().map(func(k: String) -> String: return "enemy_" + k)
+	for g: Dictionary in DB.GUNS:
+		if g.id != "party": shots.append(g.id)
+	for n: String in shots:
+		ok(ResourceLoader.exists("res://assets/sprites/shots/%s.png" % n), "shot art " + n)
+		ok(n.begins_with("enemy_") or ResourceLoader.exists("res://assets/sprites/shots/safe/%s.png" % n), "harmless shot art " + n)
+	# Labels stay by the thing that earned them, and inside the walls, in both widths of well.
+	for wide: bool in [false, true]:
+		var old := [Game.LEFT, Game.RIGHT]
+		Game.LEFT = -90.0 if wide else old[0]
+		Game.RIGHT = 810.0 if wide else old[1]
+		for x: float in [Game.LEFT + 20.0, Game.MID, Game.RIGHT - 20.0]:
+			var fx := FX.new()
+			fx.text(Vector2(x, 0), "+5")
+			ok(absf(fx._texts[0].p.x - x) < 60.0, "label near x=%d wide=%s" % [x, wide])
+			fx.text(Vector2(x, 0), "STITCHED UP!")
+			ok(fx._texts[1].p.x > Game.LEFT + 60.0 and fx._texts[1].p.x < Game.RIGHT - 60.0, "long label inside x=%d wide=%s" % [x, wide])
+			fx.free()
+		Game.LEFT = old[0]
+		Game.RIGHT = old[1]
 	for u: Dictionary in DB.UPGRADES: ok(ResourceLoader.exists("res://assets/sprites/%s.png" % u.icon), "upgrade art " + u.id)
 	for a: Dictionary in DB.ACHIEVEMENTS: ok(Save.data.stats.has(a.stat), "achievement stat " + a.id)
 	for m: Dictionary in DB.MISSIONS: ok(run_of().has(m.stat), "mission stat " + m.id)

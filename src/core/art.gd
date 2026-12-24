@@ -1,7 +1,31 @@
 class_name Art
-## Small procedural textures shared across the game.
+## Loaded pictures and music, kept in memory so nothing hitches mid-run, plus small drawn textures.
+
+const WARM := ["sprites/fx", "sprites/shots", "sprites/shots/safe", "sprites/enemies", "sprites/pickups", "sprites/platforms", "sprites/bosses", "bg", "audio"]
 
 static var _ring: Texture2D
+static var _kept := {}
+static var _queue: PackedStringArray = []
+static var _listed := false
+
+
+static func keep(path: String) -> Resource:
+	if not _kept.has(path):
+		_kept[path] = load(path)
+	return _kept[path]
+
+
+## Loads one waiting file. Call once a frame.
+static func warm() -> void:
+	if not _listed:
+		_listed = true
+		for dir: String in WARM:
+			for f in ResourceLoader.list_directory("res://assets/" + dir):
+				if f.get_extension() in ["png", "webp", "ogg"]:
+					_queue.append("res://assets/%s/%s" % [dir, f])
+	if not _queue.is_empty():
+		keep(_queue[-1])
+		_queue.remove_at(_queue.size() - 1)
 
 
 static func ring() -> Texture2D:

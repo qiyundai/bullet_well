@@ -106,7 +106,7 @@ func _tile(item: Dictionary) -> Control:
 		first = b
 		b.modulate = Color(1.18, 1.18, 1.18)
 	var v := Kit.vbox(2)
-	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
+	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 12)
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	b.add_child(v)
@@ -124,10 +124,13 @@ func _tile(item: Dictionary) -> Control:
 	elif not own:
 		art.modulate = Color(0.62, 0.62, 0.62)
 	v.add_child(art)
-	var n := Kit.centered(Kit.label(item.name, 19))
-	n.clip_text = true
+	# Long names take two lines.
+	var n := Kit.centered(Kit.label(item.name, 19, Color.WHITE if on else Kit.CREAM, false, true))
+	n.add_theme_constant_override("line_spacing", -1)
+	if on:
+		n.add_theme_constant_override("outline_size", 8)
+		n.add_theme_color_override("font_outline_color", Color.BLACK)
 	v.add_child(n)
-	n.ready.connect(func() -> void: Kit.fit(n, 156.0 if app.wide() else 186.0))
 	if not own:
 		var r := Kit.hbox(4)
 		r.alignment = BoxContainer.ALIGNMENT_CENTER

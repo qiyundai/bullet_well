@@ -57,8 +57,10 @@ func _init(a: App, run: Dictionary, out: Dictionary, won: int) -> void:
 			Sfx.play("levelup" if Sfx.has("levelup") else "unlock"))
 	t2.tween_property(bar, "value", float(Save.data.xp) / DB.xp_for_level(Save.data.level), 0.4)
 
-	var gifts := Kit.hbox(12)
-	gifts.alignment = BoxContainer.ALIGNMENT_CENTER
+	var gifts := HFlowContainer.new()
+	gifts.add_theme_constant_override("h_separation", 12)
+	gifts.add_theme_constant_override("v_separation", 12)
+	gifts.alignment = FlowContainer.ALIGNMENT_CENTER
 	for r: Dictionary in out.rewards:
 		if r.type == "item" and gifts.get_child_count() < 4:
 			var p := Kit.panel("green", 10)

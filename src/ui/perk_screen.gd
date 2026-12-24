@@ -47,7 +47,10 @@ func _deal(choices: Array) -> void:
 		v.alignment = BoxContainer.ALIGNMENT_CENTER
 		v.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		var have := app.game.perk(p.id)
-		v.add_child(Kit.label(p.name, 30, Kit.CREAM))
+		var n := Kit.label(p.name, 30, Kit.CREAM)
+		v.add_child(n)
+		if wide:
+			n.ready.connect(func() -> void: Kit.fit(n, 268.0))
 		v.add_child(Kit.label(p.desc, 22, Kit.MUTED, false, true))
 		if have > 0:
 			v.add_child(Kit.label("Level %d of %d" % [have + 1, int(p.max)], 19, Color("8be04a")))

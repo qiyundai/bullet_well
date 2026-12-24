@@ -17,6 +17,9 @@ static func style(id: String, pad := 18) -> StyleBoxTexture:
 		s.texture = load("res://assets/ui/%s.png" % id)
 		s.set_texture_margin_all(30)
 		s.set_content_margin_all(pad)
+		# The painted border is thick, so text needs more room at the sides.
+		s.content_margin_left = pad + 10
+		s.content_margin_right = pad + 10
 		_styles[k] = s
 	return _styles[k]
 

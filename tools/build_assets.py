@@ -16,7 +16,6 @@ SHEETS = {
     "characters": ("chars/characters.png", 4, 4, 200, "pip ribbert mope scorch wraps bolt tango lottie boulder shade boo crumbs midas stitch nova rattles"),
     "hats": ("chars/hats.png", 4, 4, 160, "tophat cowboy party hardhat crown wizard pirate chef viking propeller halo army cone headphones mushroom bucket"),
     "enemies": ("chars/enemies.png", 4, 4, 200, "crawler_a crawler_b bat_a bat_b spitter hedgehog bomb turret saw slug ghost eye spider jelly thwomp frog"),
-    "bosses": ("chars/bosses.png", 3, 2, 420, "king fungus yeti clockeye skull squid"),
     "guns": ("world/guns.png", 4, 4, 200, "blaster revolver shotgun ball rail bubble rocket zapper boomerang freeze minigun party golden crossbow flame cosmic"),
     "pickups": ("world/pickups.png", 4, 4, 144, "coin gem shield magnet hourglass ghostbullet jetpack heart star chest chest_open potion key bullet gift feather"),
     "perks": ("world/perks.png", 4, 4, 200, "boots vest spring phase blast clover fangs snail parachute twin eye snow bounty anvil adrenaline ricochet"),

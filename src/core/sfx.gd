@@ -74,7 +74,7 @@ func music(id: String) -> void:
 	if id == _current:
 		return
 	_current = id
-	var stream: AudioStreamOggVorbis = load(DIR + "music_%s.ogg" % id)
+	var stream: AudioStreamOggVorbis = Art.keep(DIR + "music_%s.ogg" % id)
 	stream.loop = true
 	var old := _music[_active]
 	_active = 1 - _active

@@ -47,11 +47,11 @@ func _ready() -> void:
 
 
 func show_biome(id: String, instant: bool) -> void:
-	var t: Texture2D = load("res://assets/bg/%s.webp" % id)
+	var t: Texture2D = Art.keep("res://assets/bg/%s.webp" % id)
 	_mat.set_shader_parameter("a", t if instant else _mat.get_shader_parameter("b"))
 	_mat.set_shader_parameter("b", t)
-	_wall_a = load("res://assets/bg/wall_%s.png" % id) if instant else _wall_b
-	_wall_b = load("res://assets/bg/wall_%s.png" % id)
+	_wall_a = Art.keep("res://assets/bg/wall_%s.png" % id) if instant else _wall_b
+	_wall_b = Art.keep("res://assets/bg/wall_%s.png" % id)
 	_blend = 1.0 if instant else 0.0
 
 
