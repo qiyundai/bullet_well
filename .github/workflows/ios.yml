@@ -1,0 +1,34 @@
+name: iOS compile check
+# Exports the Xcode project and compiles it unsigned. Run it by hand from the Actions tab.
+on: workflow_dispatch
+permissions:
+  contents: read
+env:
+  GODOT: "4.7.2-stable"
+jobs:
+  build:
+    runs-on: macos-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Godot and iOS template
+        run: |
+          base=https://github.com/godotengine/godot/releases/download/$GODOT
+          curl -fsSL -o godot.zip $base/Godot_v${GODOT}_macos.universal.zip
+          curl -fsSL -o templates.tpz $base/Godot_v${GODOT}_export_templates.tpz
+          unzip -q godot.zip -d "$RUNNER_TEMP"
+          dir="$HOME/Library/Application Support/Godot/export_templates/${GODOT/-/.}"
+          mkdir -p "$dir"
+          unzip -q -j templates.tpz templates/ios.zip templates/version.txt -d "$dir"
+          echo "BIN=$RUNNER_TEMP/Godot.app/Contents/MacOS/Godot" >> "$GITHUB_ENV"
+      - name: Tests
+        run: |
+          "$BIN" --headless --path . --import || true
+          "$BIN" --headless --path . res://tests/unit.tscn
+          "$BIN" --headless --path . res://tests/flow.tscn
+      - name: Export and compile
+        run: |
+          mkdir -p build/ios
+          "$BIN" --headless --path . --export-release iOS build/ios/BulletWell.ipa
+          xcodebuild -project build/ios/BulletWell.xcodeproj -scheme BulletWell -configuration Release \
+            -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build

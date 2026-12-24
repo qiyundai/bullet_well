@@ -1,5 +1,15 @@
-# Godot 4+ specific ignores
-.vscode/
+# Godot
 .godot/
 /android/
-Export/*
+*.translation
+
+# Build output and secrets
+/build/
+/Export/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+
+.vscode/
+__pycache__/
