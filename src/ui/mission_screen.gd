@@ -10,6 +10,7 @@ func _init(a: App) -> void:
 
 func _fill() -> void:
 	clear(list)
+	scroll_keys = true
 	for i: int in Save.data.missions.size():
 		list.add_child(row(Save.data.missions[i], _claim.bind(i)))
 	list.add_child(Kit.centered(Kit.label("%d completed" % Save.data.stats.missions, 22, Kit.MUTED)))

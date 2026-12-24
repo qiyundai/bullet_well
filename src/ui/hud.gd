@@ -9,7 +9,8 @@ var _combo: Label
 var _combo_bar: ProgressBar
 var _biome_bar: ProgressBar
 var _powers: HBoxContainer
-var _perks: HBoxContainer
+var _perks: BoxContainer
+var _place: Label
 var _banner: VBoxContainer
 var _banner_title: Label
 var _banner_sub: Label
@@ -59,6 +60,47 @@ void fragment(){ float d = distance(UV * view, at); COLOR = vec4(0.02, 0.01, 0.0
 	_touch = TouchControls.new(game)
 	add_child(_touch)
 
+	if game.wide:
+		_build_wide()
+	else:
+		_build_tall(safe)
+
+	_banner = Kit.vbox(4)
+	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
+	_banner.offset_left = -340
+	_banner.offset_right = 340
+	_banner.offset_top = app.view_size().y * 0.27
+	_banner_title = Kit.centered(Kit.label("", 50, Color.WHITE, true, true))
+	_banner_sub = Kit.centered(Kit.label("", 26, Kit.CREAM, false, true))
+	_banner_sub.add_theme_constant_override("outline_size", 10)
+	_banner_sub.add_theme_color_override("font_outline_color", Color.BLACK)
+	_banner.add_child(_banner_title)
+	_banner.add_child(_banner_sub)
+	_banner.modulate.a = 0.0
+	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_banner)
+	game.banner.connect(show_banner)
+	game.perk_offered.connect(func(_c: Array) -> void:
+		if _banner_tween != null:
+			_banner_tween.kill()
+		_banner.modulate.a = 0.0)
+
+	if not Save.data.tutorial_done:
+		_hint = Kit.centered(Kit.label("", 30, Color.WHITE, false, true))
+		_hint.add_theme_constant_override("outline_size", 14)
+		_hint.add_theme_color_override("font_outline_color", Color.BLACK)
+		_hint.set_anchors_preset(Control.PRESET_FULL_RECT)
+		_hint.offset_top = app.view_size().y * 0.42
+		_hint.offset_left = 80
+		_hint.offset_right = -80
+		add_child(_hint)
+	elif not game.challenge.is_empty():
+		show_banner("DAILY CHALLENGE", "Beat %d to win" % int(game.challenge.goal), Kit.GOLD)
+	else:
+		show_banner(game.biome.name, "", game.biome.tint)
+
+
+func _build_tall(safe: Vector2) -> void:
 	var m := MarginContainer.new()
 	m.set_anchors_preset(Control.PRESET_FULL_RECT)
 	var side := int(maxf(18.0, (app.view_size().x - 720.0) * 0.5 + 18.0))
@@ -113,39 +155,63 @@ void fragment(){ float d = distance(UV * view, at); COLOR = vec4(0.02, 0.01, 0.0
 	v.add_child(_combo)
 	v.add_child(_combo_bar)
 
-	_banner = Kit.vbox(4)
-	_banner.set_anchors_and_offsets_preset(Control.PRESET_CENTER_TOP)
-	_banner.offset_left = -340
-	_banner.offset_right = 340
-	_banner.offset_top = app.view_size().y * 0.27
-	_banner_title = Kit.centered(Kit.label("", 50, Color.WHITE, true, true))
-	_banner_sub = Kit.centered(Kit.label("", 26, Kit.CREAM, false, true))
-	_banner_sub.add_theme_constant_override("outline_size", 10)
-	_banner_sub.add_theme_color_override("font_outline_color", Color.BLACK)
-	_banner.add_child(_banner_title)
-	_banner.add_child(_banner_sub)
-	_banner.modulate.a = 0.0
-	_banner.mouse_filter = Control.MOUSE_FILTER_IGNORE
-	add_child(_banner)
-	game.banner.connect(show_banner)
-	game.perk_offered.connect(func(_c: Array) -> void:
-		if _banner_tween != null:
-			_banner_tween.kill()
-		_banner.modulate.a = 0.0)
 
-	if not Save.data.tutorial_done:
-		_hint = Kit.centered(Kit.label("", 30, Color.WHITE, false, true))
-		_hint.add_theme_constant_override("outline_size", 14)
-		_hint.add_theme_color_override("font_outline_color", Color.BLACK)
-		_hint.set_anchors_preset(Control.PRESET_FULL_RECT)
-		_hint.offset_top = app.view_size().y * 0.42
-		_hint.offset_left = 80
-		_hint.offset_right = -80
-		add_child(_hint)
-	elif not game.challenge.is_empty():
-		show_banner("DAILY CHALLENGE", "Beat %d to win" % int(game.challenge.goal), Kit.GOLD)
-	else:
-		show_banner(game.biome.name, "", game.biome.tint)
+## Desktop: everything lives beside the well, so nothing covers the action.
+func _build_wide() -> void:
+	var view := app.view_size()
+	var gap := (view.x - (Game.RIGHT - Game.LEFT) * game.zoom) * 0.5
+	# Keep clear of the lit part of the wall.
+	var w := clampf(gap - 200.0, 170.0, 300.0)
+	var inset := maxf(20.0, minf(gap - 176.0 - w, 70.0))
+	var left := Kit.vbox(14)
+	left.position = Vector2(inset, 34)
+	left.custom_minimum_size.x = w
+	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(left)
+	_place = Kit.label("", 24, Kit.CREAM)
+	left.add_child(_place)
+	_biome_bar = Kit.bar(0.0, Color.WHITE, 24)
+	left.add_child(_biome_bar)
+	var r := Kit.hbox(10)
+	r.add_child(Kit.icon("pickups/coin", 42))
+	_coins = Kit.label("0", 34, Kit.GOLD)
+	r.add_child(_coins)
+	left.add_child(r)
+	_powers = Kit.hbox(8)
+	left.add_child(_powers)
+	_combo = Kit.label("", 64, Kit.GOLD, true)
+	_combo_bar = Kit.bar(1.0, Kit.GOLD, 18)
+	left.add_child(_combo)
+	left.add_child(_combo_bar)
+
+	var right := Kit.vbox(12)
+	right.position = Vector2(view.x - inset - w, 34)
+	right.custom_minimum_size.x = w
+	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(right)
+	var row := Kit.hbox(12)
+	var best := Kit.label("BEST %d" % Save.data.stats.best if Save.data.stats.best > 0 else "", 26, Kit.MUTED)
+	best.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	best.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	row.add_child(best)
+	var pause := Kit.icon_button("ui/pause", app.pause, "dark", 72)
+	pause.focus_mode = Control.FOCUS_NONE
+	row.add_child(pause)
+	right.add_child(row)
+	_perks = Kit.vbox(8)
+	_perks.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	right.add_child(_perks)
+
+	_boss_box = Kit.vbox(2)
+	_boss_name = Kit.centered(Kit.label("", 28, Color("ff8a8f"), true))
+	_boss_bar = Kit.bar(1.0, Color("ff4b55"), 28)
+	_boss_box.add_child(_boss_name)
+	_boss_box.add_child(_boss_bar)
+	_boss_box.visible = false
+	_boss_box.position = Vector2(view.x * 0.5 - 290.0, 20)
+	_boss_box.custom_minimum_size.x = 580
+	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	add_child(_boss_box)
 
 
 func show_banner(title: String, sub: String, color: Color) -> void:
@@ -172,6 +238,8 @@ func _process(_dt: float) -> void:
 	var a := DB.biome_start(game.biome_idx)
 	var b := DB.biome_start(game.biome_idx + 1)
 	_biome_bar.value = float(game.score - a) / float(b - a)
+	if _place != null and _place.text != String(game.biome.name):
+		_place.text = game.biome.name
 	_combo.text = "x%d" % game.combo if game.combo > 1 else ""
 	_combo_bar.visible = game.combo > 1
 	_combo_bar.value = game.combo_left / (Game.COMBO_TIME + 0.5 * Save.upgrade_level("nerve"))
@@ -184,7 +252,7 @@ func _process(_dt: float) -> void:
 		var v := app.view_size()
 		var mat: ShaderMaterial = _dark.material
 		mat.set_shader_parameter("view", v)
-		mat.set_shader_parameter("at", Vector2(v.x * 0.5 + game.player.position.x - 360.0, v.y * 0.5 + game.player.position.y - game.cam_y))
+		mat.set_shader_parameter("at", v * 0.5 + (game.player.position - Vector2(Game.MID, game.cam_y)) * game.zoom)
 		mat.set_shader_parameter("amount", 0.93 * clampf(minf(game.event_left, float(DB.EVENTS.blackout.time) - game.event_left) * 2.0, 0.0, 1.0))
 	_sync_powers()
 	_sync_perks()
@@ -228,6 +296,14 @@ func _sync_perks() -> void:
 	for c in _perks.get_children():
 		c.queue_free()
 	for p: Dictionary in DB.PERKS:
+		if game.wide:
+			var n := game.perk(p.id)
+			if n > 0:
+				var r := Kit.hbox(10)
+				r.add_child(Kit.icon("perks/" + p.id, 40))
+				r.add_child(Kit.label(p.name + (" x%d" % n if n > 1 else ""), 20, Kit.CREAM))
+				_perks.add_child(r)
+			continue
 		for i in game.perk(p.id):
 			_perks.add_child(Kit.icon("perks/" + p.id, 34))
 
@@ -238,6 +314,8 @@ func _tutorial() -> void:
 		return
 	var texts := ["Use the arrows to run.\nHold jump to go higher.", "The gun fires by itself and trails behind you.\nRun right and it points left.",
 		"Your own bullets bounce back.\nGrey is safe. Colour hurts!", ""]
+	if Device.pc:
+		texts[0] = "%s to run.\nHold %s to jump higher." % [Device.prompt("run"), Device.prompt("jump")]
 	var gates := [2, 6, 11]
 	if _hint_step < 3 and game.score >= gates[_hint_step]:
 		_hint_step += 1

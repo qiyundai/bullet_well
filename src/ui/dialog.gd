@@ -35,4 +35,6 @@ func text(t: String, size := 24, color := Kit.MUTED) -> Label:
 func action(t: String, color: String, on_press: Callable, icon := "", size := 30) -> Button:
 	var b := Kit.button(t, color, on_press, icon, size)
 	box.add_child(b)
+	if first == null:
+		first = b
 	return b

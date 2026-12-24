@@ -18,15 +18,17 @@ var _scroll: VBoxContainer
 
 func _init(a: App, k: String) -> void:
 	super(a, "Guns" if k == "gun" else "Wardrobe")
-	var card := Kit.panel("card", 22)
-	var row := Kit.hbox(18)
-	_stage.custom_minimum_size = Vector2(232, 220)
-	_hero.position = Vector2(76, 206)
+	var card := Kit.panel("card", 30 if a.wide() else 22)
+	var wide := a.wide()
+	var row: BoxContainer = Kit.vbox(18) if wide else Kit.hbox(18)
+	_stage.custom_minimum_size = Vector2(380, 330) if wide else Vector2(232, 220)
+	_hero.position = Vector2(140, 312) if wide else Vector2(76, 206)
+	_hero.zoom = 3.3 if wide else 2.15
 	_stage.add_child(_hero)
 	row.add_child(_stage)
 	var info := Kit.vbox(8)
 	info.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	info.alignment = BoxContainer.ALIGNMENT_CENTER
+	info.alignment = BoxContainer.ALIGNMENT_BEGIN if wide else BoxContainer.ALIGNMENT_CENTER
 	_name = Kit.label("", 34, Kit.CREAM, true, true)
 	_desc = Kit.label("", 22, Kit.MUTED, false, true)
 	info.add_child(_name)
@@ -36,12 +38,27 @@ func _init(a: App, k: String) -> void:
 	info.add_child(_action)
 	row.add_child(info)
 	card.add_child(row)
-	body.add_child(card)
 	_tabs.add_theme_constant_override("separation", 10)
-	if k != "gun":
-		body.add_child(_tabs)
-	_scroll = scroller()
-	_grid.columns = 3
+	if wide:
+		var split := Kit.hbox(22)
+		split.size_flags_vertical = Control.SIZE_EXPAND_FILL
+		body.add_child(split)
+		card.custom_minimum_size.x = 430
+		split.add_child(card)
+		var right := Kit.vbox(12)
+		right.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+		split.add_child(right)
+		if k != "gun":
+			right.add_child(_tabs)
+		_scroll = scroller()
+		_scroller.reparent.call_deferred(right, false)
+	else:
+		body.add_child(card)
+		if k != "gun":
+			body.add_child(_tabs)
+		_scroll = scroller()
+	_grid.columns = 5 if wide else 3
+	_grid.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_grid.add_theme_constant_override("h_separation", 12)
 	_grid.add_theme_constant_override("v_separation", 12)
 	_scroll.add_child(_grid)
@@ -86,6 +103,7 @@ func _tile(item: Dictionary) -> Control:
 	b.custom_minimum_size = Vector2(0, 178)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if item.id == picked:
+		first = b
 		b.modulate = Color(1.18, 1.18, 1.18)
 	var v := Kit.vbox(2)
 	v.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 10)
@@ -109,7 +127,7 @@ func _tile(item: Dictionary) -> Control:
 	var n := Kit.centered(Kit.label(item.name, 19))
 	n.clip_text = true
 	v.add_child(n)
-	n.ready.connect(func() -> void: Kit.fit(n, 186.0))
+	n.ready.connect(func() -> void: Kit.fit(n, 156.0 if app.wide() else 186.0))
 	if not own:
 		var r := Kit.hbox(4)
 		r.alignment = BoxContainer.ALIGNMENT_CENTER

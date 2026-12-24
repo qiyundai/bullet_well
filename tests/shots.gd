@@ -8,6 +8,7 @@ func _ready() -> void:
 		var kv := a.split("=", true, 1)
 		opt[kv[0]] = kv[1]
 	DirAccess.make_dir_recursive_absolute(opt.out)
+	Device.pc = opt.get("edition", "phone") == "pc"
 	Save.save_path = "user://test_shots_%s.json" % opt.part
 	Save.data = Save.defaults()
 	Save._sanitize()
@@ -15,6 +16,8 @@ func _ready() -> void:
 	Save.data.settings.sfx = 0.0
 	Sfx.apply_volumes()
 	Ads.auto_close_simulated = true
+	Device.nav = Device.pc
+	Kit.refresh_focus()
 	app = App.new()
 	add_child(app)
 	await wait(1.2)

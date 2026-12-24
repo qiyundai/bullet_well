@@ -13,10 +13,15 @@ func _ready() -> void:
 	for a in OS.get_cmdline_user_args():
 		var kv := a.split("=")
 		opt[kv[0]] = kv[1]
+	Device.pc = opt.get("edition", "phone") == "pc"
+	if Device.pc:
+		get_window().size = Vector2i(1728, 972)
+		get_window().content_scale_size = Vector2i(1728, 972)
 	Save.save_path = "user://test_sim_%s%s%s.json" % [opt.gun, opt.char, opt.from]
 	Save.data = Save.defaults()
 	Save._sanitize()
 	Sfx.set_process(false)
+	await get_tree().process_frame
 	await run_all()
 	get_tree().quit()
 
@@ -43,6 +48,7 @@ func run_all() -> void:
 		return snappedf(t / results.size(), 0.1)
 	print("SIM %s gun=%s runs=%d score min/med/p90/max %d/%d/%d/%d time=%s kills=%s close=%s coins=%s perks=%s bosses=%s" % [opt.mode, opt.gun, s.size(), s[0], s[s.size() / 2], s[int(s.size() * 0.9)], s[-1],
 		avg.call("time"), avg.call("kills"), avg.call("close"), avg.call("coins"), avg.call("perks"), avg.call("bosses")])
+	print("  view ", get_viewport().get_visible_rect().size, " well ", Game.RIGHT - Game.LEFT)
 	print("  causes ", causes)
 	print("  biomes ", biomes, " events ", events, " enemies ", kinds)
 	print("  peak ", peak, " worst step ms ", worst_us / 1000.0)

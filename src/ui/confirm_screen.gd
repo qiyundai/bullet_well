@@ -6,7 +6,7 @@ func _init(a: App, heading: String, detail: String, verb: String, yes: Callable)
 	title(heading)
 	text(detail)
 	action(verb, "red", yes)
-	action("Cancel", "dark", func() -> void: app.set_overlay(null))
+	first = action("Cancel", "dark", func() -> void: app.set_overlay(null))
 
 
 func on_back() -> bool:

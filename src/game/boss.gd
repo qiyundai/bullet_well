@@ -33,7 +33,7 @@ func setup(g: Game, boss_id: String, tier: int) -> void:
 	_base = 190.0 / _sprite.texture.get_width()
 	_sprite.scale = Vector2.ONE * _base
 	add_child(_sprite)
-	position = Vector2(360, game.cam_y - game.view_h * 0.5 - 200.0)
+	position = Vector2(Game.MID, game.cam_y - game.view_h * 0.5 - 200.0)
 	_y = -game.view_h * 0.5 - 200.0
 
 
@@ -58,7 +58,8 @@ func tick(dt: float) -> void:
 			game.on_boss_gone(self, false)
 	_y = move_toward(_y, home, 260.0 * dt)
 	var sway := 150.0 if id != "clockeye" else 90.0
-	position = Vector2(360.0 + sin(_t * 0.9) * sway, game.cam_y + _y + sin(_t * 2.1) * 12.0)
+	sway *= (Game.RIGHT - Game.LEFT) / 592.0
+	position = Vector2(Game.MID + sin(_t * 0.9) * sway, game.cam_y + _y + sin(_t * 2.1) * 12.0)
 	_sprite.scale = Vector2(_base * (1.0 + 0.03 * sin(_t * 4.0)), _base * (1.0 - 0.03 * sin(_t * 4.0)))
 	_cool -= dt * game.enemy_speed
 	if _cool <= 0.0 and time_left > 1.0:
@@ -91,10 +92,12 @@ func _attack() -> float:
 				game.enemy_shot(position + Vector2(0, 30), Vector2((i - 2) * 120.0, randf_range(-260, -120)), "spore", 420.0)
 			return 2.7
 		"yeti":
-			var gap := randi() % 5
-			for i in 5:
-				if i != gap:
-					game.enemy_shot(Vector2(120.0 + i * 120.0, game.cam_y - game.view_h * 0.5 + 20.0), Vector2(0, 640.0), "ice", 0.0, 0.8)
+			var n := int((Game.RIGHT - Game.LEFT) / 118.0)
+			var gap := randi() % n
+			for i in n:
+				# Wide wells get a second safe lane.
+				if i != gap and (n <= 5 or i != (gap + 3) % n):
+					game.enemy_shot(Vector2(lerpf(Game.LEFT, Game.RIGHT, (i + 0.5) / n), game.cam_y - game.view_h * 0.5 + 20.0), Vector2(0, 640.0), "ice", 0.0, 0.8)
 			return 3.0
 		"clockeye":
 			_spin += 0.4

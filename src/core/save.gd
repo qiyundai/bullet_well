@@ -7,6 +7,7 @@ signal achievement(data: Dictionary)
 
 const PATH := "user://profile.json"
 const VERSION := 1
+const PLAY_GIFTS := [2, 5, 9]      # desktop: runs in a day that each earn a bonus gift
 const KINDS := {"character": "CHARACTERS", "gun": "GUNS", "hat": "HATS", "trail": "TRAILS"}
 
 var data: Dictionary = {}
@@ -32,8 +33,9 @@ static func defaults() -> Dictionary:
 		"stats": {"best": 0, "biome": 0, "kills": 0, "close": 0, "trick": 0, "bosses": 0, "boss_kinds": 0,
 			"coins": 0, "runs": 0, "powerups": 0, "combo": 0, "dailies": 0, "missions": 0, "height": 0, "time": 0.0},
 		"bosses_beaten": [], "missions": [], "mission_serial": 0,
-		"daily": {"day": 0, "streak": 0, "challenge_day": 0, "challenge_best": 0, "challenge_won": 0, "ad_day": 0, "ad_count": 0},
-		"settings": {"music": 0.7, "sfx": 0.9, "haptics": true, "shake": true, "flip_controls": false, "button_scale": 1.0, "left_hint": true},
+		"daily": {"day": 0, "streak": 0, "challenge_day": 0, "challenge_best": 0, "challenge_won": 0, "ad_day": 0, "ad_count": 0,
+			"run_day": 0, "run_count": 0},
+		"settings": {"music": 0.7, "sfx": 0.9, "haptics": true, "shake": true, "flip_controls": false, "button_scale": 1.0, "left_hint": true, "fullscreen": true},
 		"tutorial_done": false, "last_score": 0,
 	}
 
@@ -293,6 +295,7 @@ func commit_run(run: Dictionary) -> Dictionary:
 	s.combo = maxi(s.combo, run.combo)
 	s.runs += 1
 	s.height += run.height
+	data.daily.run_count = runs_today() + 1
 	s.time += run.time
 	for k: String in ["kills", "close", "trick", "bosses", "coins", "powerups"]:
 		s[k] += int(run[k])
@@ -346,8 +349,21 @@ func ad_gifts_left() -> int:
 	return 3 - int(data.daily.ad_count)
 
 
+func runs_today() -> int:
+	if int(data.daily.run_day) != today():
+		data.daily.run_day = today()
+		data.daily.run_count = 0
+	return int(data.daily.run_count)
+
+
+## Desktop bonus gifts are earned by playing instead of by watching.
+func play_gift_ready() -> bool:
+	var left := ad_gifts_left()
+	return Device.pc and left > 0 and runs_today() >= int(PLAY_GIFTS[3 - left])
+
+
 func claim_ad_gift() -> int:
-	if ad_gifts_left() <= 0:
+	if ad_gifts_left() <= 0 or (Device.pc and not play_gift_ready()):
 		return 0
 	data.daily.ad_count += 1
 	var n: int = 80 + int(data.level) * 5

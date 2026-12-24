@@ -4,10 +4,11 @@ class_name TrophyScreen extends Page
 func _init(a: App) -> void:
 	super(a, "Trophies")
 	list = scroller()
+	scroll_keys = true
 	var s: Dictionary = Save.data.stats
 	var stats := Kit.panel("card", 22)
 	var g := GridContainer.new()
-	g.columns = 4
+	g.columns = 8 if a.wide() else 4
 	g.add_theme_constant_override("h_separation", 14)
 	g.add_theme_constant_override("v_separation", 6)
 	for p: Array in [["Best", s.best], ["Runs", s.runs], ["Defeated", s.kills], ["Bosses", s.bosses], ["Ricochet kills", s.trick], ["Close calls", s.close],
@@ -20,8 +21,10 @@ func _init(a: App) -> void:
 	# Closest to done first; earned ones sink to the bottom.
 	var order := DB.ACHIEVEMENTS.duplicate()
 	order.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return _rank(x) > _rank(y))
+	var grid := cards()
+	list.add_child(grid)
 	for a2: Dictionary in order:
-		list.add_child(_row(a2))
+		grid.add_child(_row(a2))
 
 
 static func _rank(a: Dictionary) -> float:

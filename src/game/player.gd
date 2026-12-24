@@ -274,7 +274,7 @@ func fell() -> void:
 func rescue(full: bool) -> void:
 	alive = true
 	rotation = 0.0
-	position.x = clampf(position.x, 140.0, 580.0)
+	position.x = clampf(position.x, Game.LEFT + 76.0, Game.RIGHT - 76.0)
 	position.y = minf(position.y, game.cam_y + game.view_h * 0.3)
 	vel = Vector2(0, -900)
 	jet = 1.5 if full else 0.7

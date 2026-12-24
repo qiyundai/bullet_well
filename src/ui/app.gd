@@ -11,6 +11,13 @@ var _overlay: Screen
 var _toasts: Array[Dictionary] = []
 var _toast_busy := false
 var _transitioning := false
+var _hints := HintBar.new()
+var _live := false            # launched for real, not from a test
+var _focus_on := 0            # screen that last had the focus set up
+var _focus_at := Vector2.ZERO
+var _lost := 0
+var _top_since := 0
+var _mouse_idle := 0.0
 
 
 func _ready() -> void:
@@ -23,6 +30,18 @@ func _ready() -> void:
 		add_child(l)
 	Save.achievement.connect(func(a: Dictionary) -> void: toast("ui/trophy", a.name, "+%d coins" % int(a.coins)))
 	Iap.message.connect(func(t: String) -> void: toast("ui/bag", t, ""))
+	_live = scene_file_path != ""
+	_toast_layer.add_child(_hints)
+	Device.setup_actions()
+	if Device.pc:
+		_fit_window()
+		if _live:
+			get_window().min_size = Vector2i(960, 540)
+			if not "windowed" in OS.get_cmdline_user_args():
+				apply_fullscreen()
+		Input.joy_connection_changed.connect(func(id: int, on: bool) -> void:
+			if not on and Device.using_pad and id == Device.pad_id:
+				pause())
 	get_viewport().size_changed.connect(_on_resize)
 	show_menu()
 	await get_tree().create_timer(0.8).timeout
@@ -35,13 +54,70 @@ func _notification(what: int) -> void:
 		NOTIFICATION_WM_GO_BACK_REQUEST:
 			_go_back()
 		NOTIFICATION_APPLICATION_PAUSED, NOTIFICATION_APPLICATION_FOCUS_OUT:
-			if OS.has_feature("mobile"):
+			if OS.has_feature("mobile") or _live:
 				pause()
 
 
-func _unhandled_key_input(e: InputEvent) -> void:
+func _input(e: InputEvent) -> void:
+	if not Device.pc:
+		return
+	if e is InputEventMouseMotion and e.relative.length() > 2.0:
+		_mouse_idle = 0.0
+	if Device.note(e):
+		Kit.refresh_focus()
+	if e is InputEventKey and e.pressed and not e.echo and (e.keycode == KEY_F11 or (e.keycode == KEY_ENTER and e.alt_pressed)):
+		Save.set_setting("fullscreen", not Save.setting("fullscreen"))
+		apply_fullscreen()
+		get_viewport().set_input_as_handled()
+	# A jump still being mashed must not press the first button of a screen that just opened.
+	elif _overlay != null and e.is_action("ui_accept") and Time.get_ticks_msec() - _top_since < 500:
+		get_viewport().set_input_as_handled()
+
+
+func _unhandled_input(e: InputEvent) -> void:
 	if e.is_action_pressed("ui_cancel"):
+		# B is close to the jump button: during play only Esc and Menu pause.
+		if e is InputEventJoypadButton and game != null and _overlay == null:
+			return
+		get_viewport().set_input_as_handled()
 		_go_back()
+	elif e is InputEventJoypadButton and e.pressed and e.button_index == JOY_BUTTON_START and game != null:
+		if _overlay is PauseScreen:
+			resume()
+		else:
+			pause()
+
+
+## Desktop: keeps exactly one control focused, hides an idle cursor, shows prompts.
+func _process(d: float) -> void:
+	if not Device.pc:
+		return
+	_mouse_idle += d
+	var top := _overlay if _overlay != null else _screen
+	if _live:
+		var hide_mouse := (top == null and _mouse_idle > 1.5) or (Device.nav and _mouse_idle > 0.5)
+		var mode := Input.MOUSE_MODE_HIDDEN if hide_mouse else Input.MOUSE_MODE_VISIBLE
+		if Input.mouse_mode != mode:
+			Input.mouse_mode = mode
+	_hints.show_for(top)
+	if top == null:
+		return
+	var f := get_viewport().gui_get_focus_owner()
+	if f != null and top.is_ancestor_of(f):
+		_focus_at = f.get_global_rect().get_center()
+		_lost = 0
+		if Engine.get_process_frames() % 4 == 0:
+			top.link_focus(f)
+		return
+	# Lists rebuild after a purchase: wait for their layout, then return to the same spot.
+	_lost += 1
+	if _lost < 3:
+		return
+	_lost = 0
+	var want := top.default_focus() if _focus_on != top.get_instance_id() else top.nearest_focus(_focus_at)
+	_focus_on = top.get_instance_id()
+	if want != null:
+		want.grab_focus()
 
 
 func _go_back() -> void:
@@ -50,11 +126,37 @@ func _go_back() -> void:
 	elif game != null:
 		pause()
 	elif _screen != null and not _screen.on_back():
-		get_tree().quit()
+		if Device.pc:
+			ask_quit()
+		else:
+			get_tree().quit()
+
+
+func ask_quit() -> void:
+	set_overlay(ConfirmScreen.new(self, "Leaving the well?", "Your progress is saved.", "Quit", func() -> void:
+		Save.flush()
+		get_tree().quit()))
 
 
 func view_size() -> Vector2:
 	return get_viewport().get_visible_rect().size
+
+
+## Desktop layout with room at the sides.
+func wide() -> bool:
+	var v := view_size()
+	return Device.pc and v.x > v.y * 1.15
+
+
+func _fit_window() -> void:
+	var w := get_window()
+	var base := Vector2i(1728, 972) if w.size.x > w.size.y * 1.15 else Vector2i(720, 1280)
+	if w.content_scale_size != base:
+		w.content_scale_size = base
+
+
+func apply_fullscreen() -> void:
+	get_window().mode = Window.MODE_FULLSCREEN if Save.setting("fullscreen") else Window.MODE_WINDOWED
 
 
 ## Top and bottom insets for notches and home indicators, in UI units.
@@ -68,6 +170,12 @@ func safe_margins() -> Vector2:
 
 
 func _on_resize() -> void:
+	if Device.pc:
+		_fit_window()
+		if hud != null:
+			hud.queue_free()
+			hud = Hud.new(self, game)
+			_ui.add_child(hud)
 	# Menus are cheap: rebuild instead of juggling anchors on fold or split-screen changes.
 	if game == null and _screen is MenuScreen:
 		set_screen(MenuScreen.new(self))
@@ -87,8 +195,11 @@ func set_overlay(s: Screen) -> void:
 	if _overlay != null:
 		_overlay.queue_free()
 	_overlay = s
+	_top_since = Time.get_ticks_msec()
 	if s != null:
 		_overlay_layer.add_child(s)
+	if _screen != null:
+		_screen.focus_behavior_recursive = Control.FOCUS_BEHAVIOR_DISABLED if s != null else Control.FOCUS_BEHAVIOR_INHERITED
 
 
 func show_menu() -> void:
@@ -126,7 +237,7 @@ func start_run(challenge := {}) -> void:
 
 
 func _on_died(cause: String, can_revive: bool) -> void:
-	if can_revive and game.score >= 12 and Ads.rewarded_ready():
+	if can_revive and game.score >= 12 and (Save.data.coins >= game.revive_cost() if Device.pc else Ads.rewarded_ready()):
 		set_overlay(ReviveScreen.new(self, cause))
 	else:
 		finish_run()

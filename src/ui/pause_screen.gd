@@ -3,9 +3,12 @@ class_name PauseScreen extends Dialog
 
 func _init(a: App) -> void:
 	super(a)
+	back_hint = "Resume"
 	title("Paused", 54)
 	var g := a.game
+	var held := cards()
 	if not g.perks.is_empty():
+		box.add_child(held)
 		for p: Dictionary in DB.PERKS:
 			if g.perk(p.id) > 0:
 				var r := Kit.hbox(12)
@@ -15,10 +18,16 @@ func _init(a: App) -> void:
 				v.add_child(Kit.label(p.name + (" x%d" % g.perk(p.id) if g.perk(p.id) > 1 else ""), 22))
 				v.add_child(Kit.label(p.desc, 17, Kit.MUTED, false, true))
 				r.add_child(v)
-				box.add_child(r)
+				held.add_child(r)
 	action("Resume", "yellow", app.resume, "ui/play", 36)
-	action("Restart", "blue", func() -> void: app.start_run(g.challenge), "ui/retry")
-	action("Quit", "dark", app.show_menu, "ui/home")
+	var restart := action("Restart", "blue", func() -> void: app.start_run(g.challenge), "ui/retry")
+	var leave := action("Quit", "dark", app.show_menu, "ui/home")
+	if a.wide():
+		var pair := Kit.hbox(16)
+		box.add_child(pair)
+		for b: Button in [restart, leave]:
+			b.reparent(pair, false)
+			Kit.expand(b)
 	var row := Kit.hbox(12)
 	row.alignment = BoxContainer.ALIGNMENT_CENTER
 	for p: Array in [["ui/music", "music", 0.7], ["ui/sound", "sfx", 0.9]]:

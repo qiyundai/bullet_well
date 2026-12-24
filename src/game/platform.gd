@@ -103,7 +103,7 @@ func on_leave() -> void:
 func _draw() -> void:
 	if kind == "ground":
 		# Well floor.
-		draw_texture_rect_region(_tex, Rect2(Game.LEFT - position.x, 0, 592, 220), Rect2(0, 0, 592, 220))
+		draw_texture_rect_region(_tex, Rect2(Game.LEFT - position.x, 0, Game.RIGHT - Game.LEFT, 220), Rect2(0, 0, Game.RIGHT - Game.LEFT, 220))
 		draw_line(Vector2(Game.LEFT - position.x, 0), Vector2(Game.RIGHT - position.x, 0), Color.BLACK, 7.0)
 		return
 	var off := Vector2(0, _squash * 5.0)

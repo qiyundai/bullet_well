@@ -10,7 +10,7 @@ Your gun fires by itself. The walls bounce every bullet back. The way out is up.
 
 Bullet Well is a fast, one-more-try climber where you aim by moving: run right and the gun swings left, jump and it points at your feet. Line up a ricochet, squeeze past your own bullets, and see how far up you can get.
 
-- 7 hand-inked worlds, from the Brick Well to the Void, and remixed depths beyond
+- 7 inked worlds, from the Brick Well to the Void, and remixed depths beyond
 - 14 enemies and 6 bosses
 - 16 guns that change how you play: boomerangs, rockets, bolts you can stand on
 - 16 blobs with their own talents, plus hats and trails

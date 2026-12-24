@@ -10,6 +10,8 @@ func _init(a: App) -> void:
 
 func _fill() -> void:
 	clear(list)
+	var grid := cards()
+	list.add_child(grid)
 	for u: Dictionary in DB.UPGRADES:
 		var lv := Save.upgrade_level(u.id)
 		var card := Kit.panel("card", 20)
@@ -41,4 +43,4 @@ func _fill() -> void:
 			m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			r.add_child(m)
 		card.add_child(r)
-		list.add_child(card)
+		grid.add_child(card)

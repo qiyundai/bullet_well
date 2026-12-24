@@ -330,7 +330,7 @@ func _tick_ghost(dt: float) -> void:
 
 
 func _tick_eye(dt: float) -> void:
-	var want := Vector2(150.0 if side < 0 else 570.0, game.cam_y - game.view_h * 0.24)
+	var want := Vector2(Game.LEFT + 86.0 if side < 0 else Game.RIGHT - 86.0, game.cam_y - game.view_h * 0.24)
 	position = position.lerp(want + Vector2(sin(t) * 40.0, cos(t * 1.4) * 34.0), 1.0 - exp(-1.6 * dt))
 	_sprite.rotation = sin(t * 2.0) * 0.12
 	if cool < 0.5 and cool > 0.0:

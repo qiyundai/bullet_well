@@ -8,6 +8,7 @@ var _claimed := false
 
 func _init(a: App, run: Dictionary, out: Dictionary, won: int) -> void:
 	super(a, 0.62)
+	back_hint = "Menu"
 	_run = run
 	var best: int = Save.data.stats.best
 	if out.record and run.score > 0:
@@ -93,6 +94,7 @@ func _init(a: App, run: Dictionary, out: Dictionary, won: int) -> void:
 	again.custom_minimum_size.y = 112
 	again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(again)
+	first = again
 	box.add_child(row)
 
 

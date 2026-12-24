@@ -2,7 +2,8 @@ extends Node
 ## Ads behind a small awaitable API:
 ##   if await Ads.show_rewarded(): ...give the reward...
 ##   await Ads.maybe_interstitial()
-## Phones use AdMob. Everywhere else a simulated ad runs, so flows stay testable.
+## Phones use AdMob. The desktop edition has no ads at all: every call says "none available".
+## With Device.pc off on a computer, a simulated ad runs so the phone flows stay testable.
 
 signal availability_changed
 
@@ -128,7 +129,7 @@ func _failed(kind: String) -> void:
 
 
 func rewarded_ready() -> bool:
-	return simulate or _rewarded != null
+	return not Device.pc and (simulate or _rewarded != null)
 
 
 ## Shows a rewarded ad. Returns true only if the reward was earned.
@@ -162,7 +163,7 @@ func count_run() -> void:
 
 
 func interstitial_due() -> bool:
-	return not Save.data.no_ads and Save.data.stats.runs >= ReleaseConfig.RUNS_BEFORE_FIRST_AD \
+	return not Device.pc and not Save.data.no_ads and Save.data.stats.runs >= ReleaseConfig.RUNS_BEFORE_FIRST_AD \
 		and _runs_since_ad >= ReleaseConfig.RUNS_BETWEEN_ADS \
 		and Time.get_ticks_msec() / 1000.0 - _last_ad >= ReleaseConfig.SECONDS_BETWEEN_ADS
 

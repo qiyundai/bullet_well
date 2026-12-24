@@ -18,6 +18,7 @@ func run_of(d := {}) -> Dictionary:
 	return r
 
 func _ready() -> void:
+	Device.pc = false      # these cover the phone edition
 	Save.save_path = "user://test_unit.json"
 	for e: String in ["", ".bak", ".tmp"]:
 		DirAccess.remove_absolute(Save.save_path + e)

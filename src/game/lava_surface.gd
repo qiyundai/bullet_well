@@ -21,7 +21,7 @@ func _draw() -> void:
 	for layer: Array in [[0.0, Color.BLACK], [7.0, Color("ffd23c")], [16.0, Color("ff6a1f")], [44.0, Color("c42a14")]]:
 		var pts := PackedVector2Array()
 		for i in 25:
-			var x := Game.LEFT + i * 592.0 / 24.0
+			var x := Game.LEFT + i * (Game.RIGHT - Game.LEFT) / 24.0
 			pts.append(Vector2(x, y + layer[0] + sin(x * 0.03 + game.time * 2.4) * 6.0 + sin(x * 0.011 - game.time * 1.7) * 5.0))
 		pts.append(Vector2(Game.RIGHT, bottom + 100.0))
 		pts.append(Vector2(Game.LEFT, bottom + 100.0))

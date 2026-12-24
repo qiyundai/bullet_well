@@ -32,6 +32,8 @@ func _centers() -> Array:
 
 
 func _input(e: InputEvent) -> void:
+	if Device.pc:
+		return
 	if e is InputEventScreenTouch:
 		if e.pressed and e.position.y > get_viewport_rect().size.y * 0.3:
 			_touches[e.index] = e.position
@@ -67,12 +69,8 @@ func _process(d: float) -> void:
 			0: x -= 1.0
 			1: x += 1.0
 			2: jump = true
-	if Input.is_physical_key_pressed(KEY_LEFT) or Input.is_physical_key_pressed(KEY_A):
-		x -= 1.0
-	if Input.is_physical_key_pressed(KEY_RIGHT) or Input.is_physical_key_pressed(KEY_D):
-		x += 1.0
-	x += Input.get_joy_axis(0, JOY_AXIS_LEFT_X) if absf(Input.get_joy_axis(0, JOY_AXIS_LEFT_X)) > 0.3 else 0.0
-	var key := Input.is_physical_key_pressed(KEY_SPACE) or Input.is_physical_key_pressed(KEY_UP) or Input.is_physical_key_pressed(KEY_W) or Input.is_joy_button_pressed(0, JOY_BUTTON_A)
+	x += Device.move_axis()
+	var key := Device.jump_down()
 	if key and not _was_jump:
 		game.player.press_jump()
 	_was_jump = key
@@ -82,7 +80,7 @@ func _process(d: float) -> void:
 
 
 func _draw() -> void:
-	if not (DisplayServer.is_touchscreen_available() or highlight):
+	if Device.pc or not (DisplayServer.is_touchscreen_available() or highlight):
 		return
 	var c := _centers()
 	var s: float = Save.setting("button_scale")

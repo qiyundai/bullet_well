@@ -7,13 +7,18 @@ signal died(cause: String, can_revive: bool)
 signal banner(title: String, sub: String, color: Color)
 signal hud_dirty
 
-const W := 720.0
-const LEFT := 64.0
-const RIGHT := 656.0
+const MID := 360.0
+const WIDE_HALF := 450.0
+const WIDE_VIEW := 1060.0      # how much height the desktop camera shows
 const STEP := 1.0 / 60.0
+const PC_COINS := 1.5           # makes up for the coins phones give for watching ads
 const COMBO_TIME := 3.5
 const JUMP_REACH := 230.0       # full jump height, see Player constants
 const START_Y := -35.0
+
+## Inner faces of the two walls. The desktop well is wider; both stay centred on MID.
+static var LEFT := 64.0
+static var RIGHT := 656.0
 
 var player: Player
 var gun: Gun
@@ -51,7 +56,11 @@ var challenge := {}
 var revives_used := 0
 
 var cam_y := -200.0
-var view_h := 1280.0
+var view_h := 1280.0          # world units on screen, after zoom
+var view_w := 720.0
+var zoom := 1.0
+var wide := false
+var paid_rerolls := 0
 var lava_y := INF
 var rng := RandomNumberGenerator.new()
 var time := 0.0
@@ -90,8 +99,13 @@ func begin(opts := {}) -> void:
 		rng.seed = int(challenge.seed)
 	run = {"score": 0, "kills": 0, "close": 0, "trick": 0, "bosses": 0, "boss_kinds": [], "coins": 0, "runs": 1, "powerups": 0,
 		"combo": 0, "perks": 0, "events": 0, "springs": 0, "pacifist": 0, "height": 0, "time": 0.0, "biome": 0}
-	view_h = get_viewport_rect().size.y
+	var v := get_viewport_rect().size
+	wide = Device.pc and v.x > v.y * 1.15
+	LEFT = MID - (WIDE_HALF if wide else 296.0)
+	RIGHT = MID + (WIDE_HALF if wide else 296.0)
+	_fit_view()
 	_backdrop = Backdrop.new()
+	_backdrop.game = self
 	add_child(_backdrop)
 	add_child(_world)
 	fx = FX.new()
@@ -101,19 +115,19 @@ func begin(opts := {}) -> void:
 	_lava.game = self
 	add_child(_lava)
 	player = Player.new()
-	player.position = Vector2(360, START_Y)
+	player.position = Vector2(MID, START_Y)
 	player.setup(self)
 	_world.add_child(player)
 	gun = Gun.new()
 	gun.setup(self, challenge.get("gun", Save.equipped("gun").id))
 	_world.add_child(gun)
-	_camera.position = Vector2(360, 0)
+	_camera.position = Vector2(MID, 0)
 	_camera.ignore_rotation = true
 	add_child(_camera)
 	_camera.make_current()
 
 	var ground := Platform.new()
-	ground.setup(self, "ground", Vector2(360, 0), W, "brick")
+	ground.setup(self, "ground", Vector2(MID, 0), RIGHT - LEFT + 128.0, "brick")
 	_add(ground, platforms)
 	player.floor_plat = ground
 	rerolls = Save.upgrade_level("reroll")
@@ -132,6 +146,15 @@ func begin(opts := {}) -> void:
 	_camera.position.y = cam_y
 	_backdrop.follow(cam_y, 1.0)
 	ticking = true
+
+
+## Phones show the world 1:1. Desktop zooms in so the wider well fills more of the screen.
+func _fit_view() -> void:
+	var v := get_viewport_rect().size
+	zoom = minf(v.y / WIDE_VIEW, v.x / (RIGHT - LEFT + 60.0)) if wide else 1.0
+	view_h = v.y / zoom
+	view_w = v.x / zoom
+	_camera.zoom = Vector2(zoom, zoom)
 
 
 func perk(id: String) -> int:
@@ -159,7 +182,7 @@ func step(dt: float) -> void:
 	if _hitstop > 0.0:
 		_hitstop -= dt
 		return
-	view_h = get_viewport_rect().size.y
+	_fit_view()
 	if bot != null:
 		bot.think(self, dt)
 	time += dt
@@ -475,11 +498,16 @@ func _spawn_row() -> void:
 	var x := rng.randf_range(lo, hi)
 	# Avoid boring vertical ladders.
 	if absf(x - _last_main.x) < 60.0:
-		x = clampf(x + (110.0 if x < 360.0 else -110.0), lo, hi)
+		x = clampf(x + (110.0 if x < MID else -110.0), lo, hi)
 	var p := _spawn_platform(kind, Vector2(x, y), width, DB.PLAT_ART[b.base])
-	if rng.randf() < lerpf(0.34, 0.2, hard):
+	var taken := -9999.0
+	# A wider well needs more side ledges to keep every column worth visiting.
+	for i in 2 if wide else 1:
+		if rng.randf() > (lerpf(0.72, 0.5, hard) if wide else lerpf(0.34, 0.2, hard)):
+			continue
 		var x2 := rng.randf_range(LEFT + half, RIGHT - half)
-		if absf(x2 - p.position.x) > width + 70.0 and kind != "moving":
+		if absf(x2 - p.position.x) > width + 70.0 and absf(x2 - taken) > width + 40.0 and kind != "moving":
+			taken = x2
 			_spawn_platform("normal" if kind == "blink" else kind, Vector2(x2, y + rng.randf_range(-20, 20)), width * 0.85, DB.PLAT_ART[b.base])
 	_decorate_row(p, est)
 	_last_main = Vector2(p._x0, y)
@@ -527,7 +555,7 @@ func _decorate_row(p: Platform, est: int) -> void:
 		if kind in ["turret", "saw", "thwomp"]:
 			var at := Vector2(p.position.x, p.position.y - 62.0)
 			if kind == "thwomp":
-				at = Vector2(rng.randf_range(LEFT + 60, RIGHT - 60), p.position.y - 150.0)
+				at = Vector2(clampf(p.position.x + rng.randf_range(-240, 240), LEFT + 60, RIGHT - 60), p.position.y - 150.0)
 			spawn_enemy(kind, at)
 		else:
 			spawn_enemy(kind, p.position + Vector2(0, -26), p)
@@ -569,7 +597,7 @@ func _tick_spawns(dt: float) -> void:
 	if score < 16 or player.jet_until != INF:
 		return
 	_spawn_t -= dt
-	if _spawn_t > 0.0 or enemies.size() >= 9:
+	if _spawn_t > 0.0 or enemies.size() >= (12 if wide else 9):
 		return
 	_spawn_t = float(biome.rate) * (0.6 + 0.4 * exp(-score / 320.0)) * randf_range(0.8, 1.2) * (1.6 if boss != null else 1.0)
 	var table := {}
@@ -691,7 +719,8 @@ func close_call(pos: Vector2) -> void:
 
 
 func coin_value(n: int) -> int:
-	var m := (1.0 + 0.08 * Save.upgrade_level("coin")) * (1.3 if player.char_id == "midas" else 1.0)
+	var m := (1.0 + 0.08 * Save.upgrade_level("coin")) * (1.3 if player.char_id == "midas" else 1.0) \
+		* (PC_COINS if Device.pc else 1.0)
 	var v := n * m
 	# Keep fractions fair without tracking them.
 	return int(v) + (1 if randf() < v - int(v) else 0)
@@ -797,6 +826,16 @@ func revive() -> void:
 		lava_y = cam_y + view_h * 0.5 + 420.0
 	player.rescue(true)
 	ticking = true
+
+
+## Desktop second chance: paid with banked coins, once a run.
+func revive_cost() -> int:
+	return 60 + score
+
+
+## Desktop extra rerolls get steeper within a run.
+func reroll_cost() -> int:
+	return 40 * int(pow(2, paid_rerolls))
 
 
 func summary() -> Dictionary:

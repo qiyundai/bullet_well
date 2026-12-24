@@ -4,8 +4,9 @@ class_name Page extends Screen
 var list: VBoxContainer
 
 
-func _init(a: App, title: String) -> void:
+func _init(a: App, title: String, wide_column := 1440.0) -> void:
 	super(a)
+	column = wide_column if a.wide() else 720.0
 	wallpaper()
 	frame()
 	header(title, a.show_menu)

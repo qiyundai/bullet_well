@@ -7,6 +7,7 @@ const CREAM := Color("faf0de")
 const MUTED := Color("cdb8ae")
 
 static var _styles := {}
+static var _focus: StyleBoxFlat
 
 
 static func style(id: String, pad := 18) -> StyleBoxTexture:
@@ -18,6 +19,41 @@ static func style(id: String, pad := 18) -> StyleBoxTexture:
 		s.set_content_margin_all(pad)
 		_styles[k] = s
 	return _styles[k]
+
+
+## Shared outline for the selected control. Invisible while the mouse is in use.
+static func focus_style() -> StyleBoxFlat:
+	if _focus == null:
+		_focus = StyleBoxFlat.new()
+		_focus.draw_center = false
+		_focus.set_border_width_all(6)
+		_focus.set_corner_radius_all(24)
+		_focus.set_expand_margin_all(6)
+		refresh_focus()
+	return _focus
+
+
+static func refresh_focus() -> void:
+	focus_style().border_color = Color("fff3b0") if Device.nav else Color.TRANSPARENT
+
+
+## A keycap or pad button for prompts.
+static func key(text: String) -> Control:
+	var p := PanelContainer.new()
+	var s := StyleBoxFlat.new()
+	s.bg_color = CREAM
+	s.border_color = Color.BLACK
+	s.set_border_width_all(4)
+	s.border_width_bottom = 7
+	s.set_corner_radius_all(10)
+	s.set_content_margin_all(8)
+	s.content_margin_left = 12
+	s.content_margin_right = 12
+	p.add_theme_stylebox_override("panel", s)
+	p.add_child(label(text, 19, Color.BLACK))
+	p.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	p.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	return p
 
 
 static func label(text: String, size := 24, color := CREAM, head := false, wrap := false) -> Label:
@@ -87,9 +123,9 @@ static func spacer(h := 0.0) -> Control:
 static func button(text: String, color := "yellow", on_press := Callable(), icon_path := "", size := 28) -> Button:
 	var b := Button.new()
 	for st: String in ["normal", "hover", "pressed", "disabled", "focus"]:
-		b.add_theme_stylebox_override(st, style("grey" if st == "disabled" else color) if st != "focus" else StyleBoxEmpty.new())
+		b.add_theme_stylebox_override(st, style("grey" if st == "disabled" else color) if st != "focus" else focus_style())
 	b.custom_minimum_size = Vector2(0, 84)
-	b.focus_mode = Control.FOCUS_NONE
+	b.focus_mode = Control.FOCUS_ALL if Device.pc else Control.FOCUS_NONE
 	b.button_down.connect(func() -> void:
 		b.pivot_offset = b.size * 0.5
 		b.scale = Vector2(0.95, 0.93))

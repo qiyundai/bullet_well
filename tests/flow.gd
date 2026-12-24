@@ -35,6 +35,7 @@ func kill_player() -> void:
 	p.hurt(Vector2.LEFT, "bullet")
 
 func _ready() -> void:
+	Device.pc = false      # these cover the phone edition
 	Save.save_path = "user://test_flow.json"
 	Save.data = Save.defaults()
 	Save._sanitize()

@@ -15,7 +15,7 @@ func _fill() -> void:
 	list.add_child(Kit.label("Daily gift", 30, Kit.CREAM, true))
 	list.add_child(Kit.label("Miss a day? Your place is kept.", 21, Kit.MUTED))
 	var g := GridContainer.new()
-	g.columns = 4
+	g.columns = 7 if app.wide() else 4
 	g.add_theme_constant_override("h_separation", 10)
 	g.add_theme_constant_override("v_separation", 10)
 	var n := DB.DAILY_REWARDS.size()
@@ -49,12 +49,39 @@ func _fill() -> void:
 
 	list.add_child(Kit.label("Bonus gifts", 30, Kit.CREAM, true))
 	var left := Save.ad_gifts_left()
+	if Device.pc:
+		_play_gifts(3 - left)
+		return
 	list.add_child(Kit.label("Watch a short video for coins. %d left today." % left, 21, Kit.MUTED, false, true))
 	var b := Kit.button("+%d" % (80 + int(Save.data.level) * 5), "blue", _watch, "ui/video", 30)
 	b.disabled = left <= 0 or not Ads.rewarded_ready()
 	list.add_child(b)
 	if left > 0 and not Ads.rewarded_ready():
 		list.add_child(Kit.centered(Kit.label("No video available right now", 20, Kit.MUTED)))
+
+
+## Desktop: three gifts a day for playing.
+func _play_gifts(claimed: int) -> void:
+	var runs := Save.runs_today()
+	list.add_child(Kit.label("Earned by playing. They reset every day.", 21, Kit.MUTED))
+	var grid := cards(3)
+	list.add_child(grid)
+	for i: int in Save.PLAY_GIFTS.size():
+		var goal: int = Save.PLAY_GIFTS[i]
+		var p := Kit.panel("card" if i >= claimed else "dark", 20)
+		var v := Kit.vbox(10)
+		v.add_child(Kit.centered(Kit.label("Finish %d runs" % goal, 25)))
+		v.add_child(Kit.bar(float(runs) / goal, Color("8be04a") if runs >= goal else Color("5aa9ff"), 24))
+		if i < claimed:
+			v.add_child(Kit.centered(Kit.label("Taken", 24, Kit.MUTED)))
+		elif i == claimed and runs >= goal:
+			v.add_child(Kit.button("+%d" % (80 + int(Save.data.level) * 5), "green", func() -> void:
+				app.toast("pickups/coin", "+%d coins" % Save.claim_ad_gift(), "")
+				_fill(), "pickups/coin", 26))
+		else:
+			v.add_child(Kit.centered(Kit.label("%d / %d" % [mini(runs, goal), goal], 24, Kit.MUTED)))
+		p.add_child(v)
+		grid.add_child(p)
 
 
 func _watch() -> void:
