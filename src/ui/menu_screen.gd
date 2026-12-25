@@ -47,6 +47,8 @@ func _init(a: App) -> void:
 	_logo.custom_minimum_size = Vector2(0, 280)
 	_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	body.add_child(_logo)
+	if Device.demo:
+		body.add_child(Kit.centered(Kit.label("DEMO", 34, Kit.CREAM, true)))
 	if Save.data.stats.best > 0:
 		body.add_child(Kit.centered(Kit.label("BEST %d" % Save.data.stats.best, 34, Kit.GOLD, true)))
 
@@ -135,6 +137,8 @@ func _build_wide(hero: HeroView) -> void:
 	_logo.custom_minimum_size = Vector2(760, 330)
 	_logo.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	left.add_child(_logo)
+	if Device.demo:
+		left.add_child(Kit.centered(Kit.label("DEMO", 34, Kit.CREAM, true)))
 	if Save.data.stats.best > 0:
 		left.add_child(Kit.centered(Kit.label("BEST %d" % Save.data.stats.best, 40, Kit.GOLD, true)))
 

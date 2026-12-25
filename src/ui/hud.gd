@@ -196,6 +196,7 @@ func _build_wide() -> void:
 	var best := Kit.label("BEST %d" % Save.data.stats.best if Save.data.stats.best > 0 else "", 26, Kit.MUTED)
 	best.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	best.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	Kit.fit(best, w - 72.0 - 12.0)
 	row.add_child(best)
 	var pause := Kit.icon_button("ui/pause", app.pause, "dark", 72)
 	pause.focus_mode = Control.FOCUS_NONE

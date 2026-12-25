@@ -334,18 +334,20 @@ func _tick_score() -> void:
 func biome_at(idx: int) -> Dictionary:
 	if _biome_cache.has(idx):
 		return _biome_cache[idx]
-	var n := DB.BIOMES.size()
+	var n := DB.stages()
 	var out: Dictionary
 	if idx < n:
 		out = DB.BIOMES[idx].duplicate()
 		out.base = out.id
 	else:
 		var a: Dictionary = DB.BIOMES[1 + (idx * 5) % (n - 1)]
-		var b: Dictionary = DB.BIOMES[1 + (idx * 5 + 2) % (n - 1)]
+		var b: Dictionary = DB.BIOMES[1 + (idx * 5 + (1 if Device.demo else 2)) % (n - 1)]
 		out = a.duplicate()
 		out.base = a.id
 		out.name = "Deep " + String(a.name).trim_prefix("The ")
 		out.tip = "Something from the %s followed you." % b.name
+		if Device.demo and idx == n:
+			out.tip = "That's every demo stage. How deep can you go?"
 		out.plats = a.plats.duplicate()
 		for k: String in b.plats:
 			out.plats[k] = int(out.plats.get(k, 0)) + int(b.plats[k] / 2.0)
@@ -398,7 +400,7 @@ func _start_boss(id: String) -> void:
 	event = ""
 	wind = 0.0
 	boss = Boss.new()
-	boss.setup(self, id, maxi(0, biome_idx - 5))
+	boss.setup(self, id, maxi(0, biome_idx - (2 if Device.demo else 5)))
 	_world.add_child(boss)
 	banner.emit(DB.BOSSES[id].name, "Grab rockets to hit back, or outlast it", Color("ff4b55"))
 	Sfx.play("boss")

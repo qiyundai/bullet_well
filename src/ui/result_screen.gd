@@ -108,7 +108,7 @@ func _next_goal() -> void:
 	var near := INF
 	for k: String in ["character", "gun", "hat", "trail"]:
 		for item: Dictionary in Save.items(k):
-			if Save.owns(k, item.id) or item.unlock.has("ach"):
+			if Save.owns(k, item.id) or item.unlock.has("ach") or not DB.available(k, item.id):
 				continue
 			var d: float
 			if item.unlock.has("coins"):
@@ -122,6 +122,9 @@ func _next_goal() -> void:
 				why = ("%s coins to go" % Kit.commas(int(item.unlock.coins) - Save.data.coins) if Save.data.coins < item.unlock.coins else "You can afford this!") \
 					if item.unlock.has("coins") else "Unlocks at level %d" % int(item.unlock.level)
 	if pick.is_empty():
+		if Device.demo and Save.KINDS.keys().all(func(k: String) -> bool: return Save.data.owned[k].size() >= DB.DEMO[k].size()):
+			text("Demo complete!", 26, Color("8be04a"))
+			text("The full game has %d more unlocks and %d more stages." % [_full_game_unlocks(), DB.BIOMES.size() - DB.stages()], 20)
 		return
 	var p := Kit.panel("dark", 14)
 	var r := Kit.hbox(14)
@@ -132,6 +135,13 @@ func _next_goal() -> void:
 	r.add_child(v)
 	p.add_child(r)
 	box.add_child(p)
+
+
+static func _full_game_unlocks() -> int:
+	var n := 0
+	for k: String in Save.KINDS:
+		n += Save.items(k).filter(func(i: Dictionary) -> bool: return not DB.available(k, i.id)).size()
+	return n
 
 
 func _watch() -> void:

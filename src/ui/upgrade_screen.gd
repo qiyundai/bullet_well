@@ -28,7 +28,7 @@ func _fill() -> void:
 			pips.add_child(p)
 		v.add_child(pips)
 		r.add_child(v)
-		if lv < u.costs.size():
+		if lv < DB.upgrade_max(u):
 			var b := Kit.price_button(int(u.costs[lv]), func() -> void:
 				if Save.buy_upgrade(u.id):
 					Sfx.play("unlock")
@@ -39,6 +39,8 @@ func _fill() -> void:
 			r.add_child(b)
 		else:
 			var m := Kit.centered(Kit.label("MAX", 28, Kit.GOLD, true))
+			if lv < u.costs.size():
+				m = Kit.centered(Kit.label("More in the full game", 19, Color("ffb3a0"), false, true))
 			m.custom_minimum_size.x = 150
 			m.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 			r.add_child(m)

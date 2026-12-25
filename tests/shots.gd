@@ -9,7 +9,8 @@ func _ready() -> void:
 		opt[kv[0]] = kv[1]
 	DirAccess.make_dir_recursive_absolute(opt.out)
 	Device.pc = opt.get("edition", "phone") == "pc"
-	Save.save_path = "user://test_shots_%s.json" % opt.part
+	Device.demo = opt.get("demo", "") == "1"
+	Save.save_path = "user://test_shots_%s%s.json" % [opt.part, opt.get("demo", "")]
 	Save.data = Save.defaults()
 	Save._sanitize()
 	Save.data.settings.music = 0.0
@@ -80,7 +81,7 @@ func part_play() -> void:
 	await wait(0.6)
 	await snap("20_tutorial")
 	rich()
-	for i in DB.BIOMES.size():
+	for i in DB.stages():
 		app.start_run()
 		var g := app.game
 		g.height = DB.biome_start(i) + 6

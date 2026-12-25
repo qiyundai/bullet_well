@@ -17,9 +17,9 @@ func _init(a: App) -> void:
 		g.add_child(Kit.label(Kit.commas(int(p[1])), 22, Kit.GOLD))
 	stats.add_child(g)
 	list.add_child(stats)
-	list.add_child(Kit.label("%d of %d earned" % [Save.data.achievements.size(), DB.ACHIEVEMENTS.size()], 24, Kit.MUTED))
+	list.add_child(Kit.label("%d of %d earned" % [Save.data.achievements.size(), DB.achievements().size()], 24, Kit.MUTED))
 	# Closest to done first; earned ones sink to the bottom.
-	var order := DB.ACHIEVEMENTS.duplicate()
+	var order := DB.achievements()
 	order.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return _rank(x) > _rank(y))
 	var grid := cards()
 	list.add_child(grid)
@@ -47,7 +47,7 @@ func _row(a: Dictionary) -> Control:
 		v.add_child(Kit.bar(float(Save.data.stats[a.stat]) / float(a.goal), Color("5aa9ff"), 18))
 	for kind: String in ["character", "gun", "hat", "trail"]:
 		for item: Dictionary in Save.items(kind):
-			if item.unlock.get("ach", "") == a.id:
+			if item.unlock.get("ach", "") == a.id and DB.available(kind, item.id):
 				v.add_child(Kit.label("Unlocks %s" % item.name, 19, Color("8fc4ff")))
 	r.add_child(v)
 	r.add_child(Kit.icon("pickups/coin", 28))

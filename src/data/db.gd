@@ -237,6 +237,34 @@ const MISSIONS: Array[Dictionary] = [
 
 const DAILY_REWARDS := [50, 75, 100, 150, 200, 300, 500]
 
+# --- Demo: everything a demo player can reach. The rest shows as "Full game". ---
+const DEMO := {
+	"stages": 3, "upgrade_levels": 2,
+	"character": ["pip", "ribbert", "mope", "tango"], "gun": ["blaster", "revolver", "shotgun", "ball"],
+	"hat": ["none", "party", "cone", "bucket", "hardhat"], "trail": ["none", "chalk", "ember"],
+	"trophies": ["score_25", "score_50", "score_100", "biome_fungus", "kills_10", "close_25", "trick_10", "boss_1", "coins_500", "runs_10", "power_50", "combo_5"],
+}
+
+
+static func available(kind: String, id: String) -> bool:
+	return not Device.demo or id in DEMO[kind]
+
+
+static func stages() -> int:
+	return DEMO.stages if Device.demo else BIOMES.size()
+
+
+static func loop_from() -> int:
+	return int(BIOMES[DEMO.stages].from) if Device.demo else LOOP_FROM
+
+
+static func achievements() -> Array[Dictionary]:
+	return ACHIEVEMENTS.filter(func(a: Dictionary) -> bool: return available("trophies", a.id))
+
+
+static func upgrade_max(u: Dictionary) -> int:
+	return mini(u.costs.size(), DEMO.upgrade_levels) if Device.demo else u.costs.size()
+
 
 static func find(list: Array, id: String) -> Dictionary:
 	for d: Dictionary in list:
@@ -247,18 +275,18 @@ static func find(list: Array, id: String) -> Dictionary:
 
 static func biome_index_at(score: int) -> int:
 	var idx := 0
-	for i in BIOMES.size():
+	for i in stages():
 		if score >= int(BIOMES[i].from):
 			idx = i
-	if score >= LOOP_FROM:
-		idx = BIOMES.size() + int((score - LOOP_FROM) / float(LOOP_LEN))
+	if score >= loop_from():
+		idx = stages() + int((score - loop_from()) / float(LOOP_LEN))
 	return idx
 
 
 static func biome_start(idx: int) -> int:
-	if idx < BIOMES.size():
+	if idx < stages():
 		return int(BIOMES[idx].from)
-	return LOOP_FROM + (idx - BIOMES.size()) * LOOP_LEN
+	return loop_from() + (idx - stages()) * LOOP_LEN
 
 
 static func xp_for_level(level: int) -> int:

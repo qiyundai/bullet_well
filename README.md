@@ -27,9 +27,15 @@ The AdMob and purchase add-ons are still packed into the PC build but never star
 
 `godot --headless --path . --export-release Windows build/windows/BulletWell.exe`
 
+## Demo
+
+`Device.demo` is on in builds from the "Windows Demo" export preset, or when the game is run with `-- demo`. `DB.DEMO` in `src/data/db.gd` lists everything a demo player can reach: change that table to change the demo. It keeps its own save file (`demo.json`).
+
+`godot --headless --path . --export-release "Windows Demo" build/windows-demo/BulletWellDemo.exe`
+
 ## Tests
 
-Add `edition=pc` to the sim and screenshot commands for the PC edition.
+Add `edition=pc` to the sim and screenshot commands for the PC edition, and `demo=1` for the demo.
 
 ```
 godot --headless --path . --import

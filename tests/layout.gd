@@ -17,7 +17,8 @@ func _ready() -> void:
 		var kv := a.split("=", true, 1)
 		opt[kv[0]] = kv[1]
 	Device.pc = opt.edition == "pc"
-	Save.save_path = "user://test_layout_%s_%s_%s.json" % [opt.edition, opt.shape, opt.part]
+	Device.demo = opt.get("demo", "") == "1"
+	Save.save_path = "user://test_layout_%s_%s_%s_%s.json" % [opt.get("demo", "0"), opt.edition, opt.shape, opt.part]
 	Ads.auto_close_simulated = true
 	Engine.time_scale = 6.0
 	for s: Vector2i in SHAPES[opt.edition]:
@@ -135,6 +136,9 @@ func in_run() -> void:
 		await look("hud event " + e, 0.1)
 	app.pause()
 	await look("pause, every perk")
+	if opt.out != "":
+		await RenderingServer.frame_post_draw
+		get_viewport().get_texture().get_image().save_png("%s/pause_%s_%s.png" % [opt.out, opt.edition, shape])
 	app.resume()
 	for lv: int in [0, 1]:
 		g.perks.clear()
@@ -160,6 +164,13 @@ func in_run() -> void:
 				rewards.append({"type": "item", "kind": k, "data": longest})
 		app.set_overlay(ResultScreen.new(app, run, {"record": won > 0, "before": {"level": 98, "xp": 10}, "xp": 88888, "levels": 1, "rewards": rewards}, won))
 		await look("results won=%d" % won, 0.7)
+	if Device.demo:
+		for k: String in Save.KINDS:
+			Save.data.owned[k] = DB.DEMO[k].duplicate()
+		app.set_overlay(ResultScreen.new(app, run, {"record": false, "before": {"level": 98, "xp": 10}, "xp": 88888, "levels": 0, "rewards": []}, 0))
+		await look("demo complete", 1.2)
+		if opt.out != "":
+			get_viewport().get_texture().get_image().save_png(opt.out + "/demo_complete_%s.png" % shape)
 	app.set_overlay(ConfirmScreen.new(app, "Erase everything?", "Coins, unlocks and records will be gone for good. A Remove Ads purchase stays.", "Erase", func() -> void: pass))
 	await look("confirm")
 	app.set_overlay(null)
@@ -230,6 +241,19 @@ func look(where: String, settle := 0.35) -> void:
 				bad = true
 				fails += 1
 				print("FAIL %s | %s | \"%s\" %s" % [shape, where, l.text.replace("\n", "/"), why])
+	# Buttons, too, must be fully on screen.
+	for b: Button in find_children("*", "Button", true, false):
+		var r := b.get_global_transform() * Rect2(Vector2.ZERO, b.size)
+		var p: Node = b.get_parent()
+		while p is Control and not p is ScrollContainer:
+			p = p.get_parent()
+		if not b.is_visible_in_tree() or b.is_queued_for_deletion() or p is ScrollContainer or (app._overlay != null and not app._overlay.is_ancestor_of(b)):
+			continue
+		if not view.grow(1.0).encloses(r) and not seen.has("%s|%s|%d" % [shape, where, r.position.x]):
+			seen["%s|%s|%d" % [shape, where, r.position.x]] = true
+			bad = true
+			fails += 1
+			print("FAIL %s | %s | button off screen: %s in %s" % [shape, where, r, view.size])
 	if bad and opt.out != "":
 		await RenderingServer.frame_post_draw
 		get_viewport().get_texture().get_image().save_png("%s/%s_%s_%s.png" % [opt.out, opt.edition, shape, where.replace(" ", "_").replace(",", "").replace("=", "")])

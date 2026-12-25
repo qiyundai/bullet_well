@@ -135,7 +135,10 @@ func _tile(item: Dictionary) -> Control:
 		var r := Kit.hbox(4)
 		r.alignment = BoxContainer.ALIGNMENT_CENTER
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
-		if item.unlock.has("coins"):
+		if not DB.available(kind, item.id):
+			r.add_child(Kit.icon("ui/lock", 22))
+			r.add_child(Kit.label("Full game", 18, Color("ffb3a0")))
+		elif item.unlock.has("coins"):
 			r.add_child(Kit.icon("pickups/coin", 22))
 			r.add_child(Kit.label(Kit.commas(item.unlock.coins), 19, Kit.GOLD))
 		else:
@@ -165,6 +168,8 @@ func _show_detail() -> void:
 	clear(_action)
 	if Save.owns(kind, picked):
 		_action.add_child(Kit.label("Equipped", 24, Color("8be04a")))
+	elif not DB.available(kind, picked):
+		_action.add_child(Kit.label("In the full game", 22, Color("ffb3a0"), false, true))
 	elif item.unlock.has("coins"):
 		_action.add_child(Kit.price_button(int(item.unlock.coins), func() -> void:
 			if Save.buy(kind, picked):

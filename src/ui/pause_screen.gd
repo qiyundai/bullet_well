@@ -6,7 +6,11 @@ func _init(a: App) -> void:
 	back_hint = "Resume"
 	title("Paused", 54)
 	var g := a.game
-	var held := cards()
+	# Many perks on a wide screen: a wider card with four columns, so the buttons stay in view.
+	var many := a.wide() and g.perks.size() > 8
+	if many:
+		column = 1320.0
+	var held := cards(4 if many else 2)
 	if not g.perks.is_empty():
 		if a.wide() or g.perks.size() <= 6:
 			box.add_child(held)

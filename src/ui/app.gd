@@ -31,6 +31,8 @@ func _ready() -> void:
 	Save.achievement.connect(func(a: Dictionary) -> void: toast("ui/trophy", a.name, "+%d coins" % int(a.coins)))
 	Iap.message.connect(func(t: String) -> void: toast("ui/bag", t, ""))
 	_live = scene_file_path != ""
+	if Device.demo:
+		get_window().title = "Bullet Well Demo"
 	_toast_layer.add_child(_hints)
 	Device.setup_actions()
 	if Device.pc:

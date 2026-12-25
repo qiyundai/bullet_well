@@ -6,6 +6,7 @@ signal unlocked(kind: String, id: String)
 signal achievement(data: Dictionary)
 
 const PATH := "user://profile.json"
+const DEMO_PATH := "user://demo.json"      # the demo never touches full-game progress
 const VERSION := 1
 const PLAY_GIFTS := [2, 5, 9]      # desktop: runs in a day that each earn a bonus gift
 const KINDS := {"character": "CHARACTERS", "gun": "GUNS", "hat": "HATS", "trail": "TRAILS"}
@@ -15,6 +16,8 @@ var save_path := PATH   # tests point this elsewhere
 
 
 func _ready() -> void:
+	if Device.demo:
+		save_path = DEMO_PATH
 	load_profile()
 
 
@@ -72,13 +75,13 @@ func _sanitize() -> void:
 	data.level = maxi(1, data.level)
 	for kind: String in KINDS:
 		var ids := items(kind).map(func(d: Dictionary) -> String: return d.id)
-		data.owned[kind] = data.owned[kind].filter(func(id: Variant) -> bool: return id in ids)
+		data.owned[kind] = data.owned[kind].filter(func(id: Variant) -> bool: return id in ids and DB.available(kind, id))
 		if not ids[0] in data.owned[kind]:
 			data.owned[kind].append(ids[0])
 		if not data.equipped[kind] in data.owned[kind]:
 			data.equipped[kind] = ids[0]
 	for u: Dictionary in DB.UPGRADES:
-		data.upgrades[u.id] = clampi(int(data.upgrades.get(u.id, 0)), 0, u.costs.size())
+		data.upgrades[u.id] = clampi(int(data.upgrades.get(u.id, 0)), 0, DB.upgrade_max(u))
 	data.missions = data.missions.filter(func(m: Variant) -> bool:
 		return m is Dictionary and m.has_all(["id", "goal", "progress", "coins"]) and DB.MISSIONS.any(func(d: Dictionary) -> bool: return d.id == m.id))
 	while data.missions.size() < 3:
@@ -140,7 +143,7 @@ func upgrade_level(id: String) -> int:
 func buy_upgrade(id: String) -> bool:
 	var u := DB.find(DB.UPGRADES, id)
 	var lv := upgrade_level(id)
-	if lv >= u.costs.size() or not spend(int(u.costs[lv])):
+	if lv >= DB.upgrade_max(u) or not spend(int(u.costs[lv])):
 		return false
 	data.upgrades[id] = lv + 1
 	flush()
@@ -173,7 +176,7 @@ func equip(kind: String, id: String) -> void:
 
 func buy(kind: String, id: String) -> bool:
 	var item := DB.find(items(kind), id)
-	if owns(kind, id) or not item.unlock.has("coins") or not spend(int(item.unlock.coins)):
+	if owns(kind, id) or not DB.available(kind, id) or not item.unlock.has("coins") or not spend(int(item.unlock.coins)):
 		return false
 	_grant(kind, id)
 	equip(kind, id)
@@ -188,7 +191,7 @@ func _grant(kind: String, id: String) -> void:
 ## Grants everything earned through levels and achievements.
 func check_unlocks() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	for a: Dictionary in DB.ACHIEVEMENTS:
+	for a: Dictionary in DB.achievements():
 		if not a.id in data.achievements and float(data.stats[a.stat]) >= float(a.goal):
 			data.achievements.append(a.id)
 			add_coins(int(a.coins))
@@ -196,7 +199,7 @@ func check_unlocks() -> Array[Dictionary]:
 			out.append({"type": "achievement", "data": a})
 	for kind: String in KINDS:
 		for item: Dictionary in items(kind):
-			if owns(kind, item.id):
+			if owns(kind, item.id) or not DB.available(kind, item.id):
 				continue
 			var u: Dictionary = item.unlock
 			if (u.has("level") and data.level >= int(u.level)) or (u.has("ach") and u.ach in data.achievements):
@@ -291,7 +294,7 @@ func commit_run(run: Dictionary) -> Dictionary:
 	var s: Dictionary = data.stats
 	var record: bool = run.score > s.best
 	s.best = maxi(s.best, run.score)
-	s.biome = maxi(s.biome, mini(run.biome, DB.BIOMES.size() - 1))
+	s.biome = maxi(s.biome, mini(run.biome, DB.stages() - 1))
 	s.combo = maxi(s.combo, run.combo)
 	s.runs += 1
 	s.height += run.height
@@ -376,8 +379,9 @@ func claim_ad_gift() -> int:
 func daily_challenge() -> Dictionary:
 	var rng := RandomNumberGenerator.new()
 	rng.seed = today() * 7919
+	var guns := DB.GUNS.filter(func(g: Dictionary) -> bool: return DB.available("gun", g.id))
 	return {
-		"seed": rng.randi(), "gun": DB.GUNS[rng.randi() % DB.GUNS.size()].id,
+		"seed": rng.randi(), "gun": guns[rng.randi() % guns.size()].id,
 		"perk": DB.PERKS[rng.randi() % DB.PERKS.size()].id,
 		"event": DB.EVENTS.keys()[rng.randi() % DB.EVENTS.size()],
 		"goal": 40 + 10 * rng.randi_range(0, 5), "coins": 250,

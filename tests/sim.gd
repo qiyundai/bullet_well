@@ -14,6 +14,7 @@ func _ready() -> void:
 		var kv := a.split("=")
 		opt[kv[0]] = kv[1]
 	Device.pc = opt.get("edition", "phone") == "pc"
+	Device.demo = opt.get("demo", "") == "1"
 	if Device.pc:
 		get_window().size = Vector2i(1728, 972)
 		get_window().content_scale_size = Vector2i(1728, 972)

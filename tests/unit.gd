@@ -17,6 +17,52 @@ func run_of(d := {}) -> Dictionary:
 	r.merge(d, true)
 	return r
 
+## The demo hands out exactly what DB.DEMO lists, however long someone plays, and the full game is unchanged.
+func demo_checks() -> void:
+	fresh()
+	ok(DB.stages() == 7 and DB.loop_from() == 560 and DB.achievements().size() == DB.ACHIEVEMENTS.size(), "full game has everything")
+	var full_daily := Save.daily_challenge()
+	# A finished full-game profile opened by the demo keeps only demo items.
+	for kind: String in Save.KINDS:
+		Save.data.owned[kind] = Save.items(kind).map(func(i: Dictionary) -> String: return i.id)
+	Save.data.equipped.gun = "cosmic"
+	Device.demo = true
+	Save._sanitize()
+	ok(Save.data.equipped.gun == "blaster" and not Save.owns("gun", "cosmic"), "demo drops full-game items")
+	fresh()
+	for kind: String in Save.KINDS:
+		for id: String in DB.DEMO[kind]: ok(DB.find(Save.items(kind), id).id == id, "demo id " + id)
+	for id: String in DB.DEMO.trophies: ok(DB.find(DB.ACHIEVEMENTS, id).id == id, "demo trophy " + id)
+	# Reachable by playing: coins, levels and the trophies in the list. Deep runs never count as full-game stages.
+	Save.commit_run(run_of({"score": 5000, "biome": 60, "kills": 9999, "close": 9999, "trick": 9999, "bosses": 99, "boss_kinds": ["king", "fungus"],
+		"coins": 1000000, "powerups": 9999, "combo": 99}))
+	ok(Save.data.stats.biome == 2, "demo stage cap")
+	Save.data.level = 99
+	Save.data.stats.runs = 9999
+	Save.check_unlocks()
+	for kind: String in Save.KINDS:
+		for i: Dictionary in Save.items(kind):
+			Save.buy(kind, i.id)
+			ok(Save.owns(kind, i.id) == (i.id in DB.DEMO[kind]), "demo ownership %s %s" % [kind, i.id])
+	ok(Save.data.achievements.size() == DB.DEMO.trophies.size(), "every demo trophy can be earned")
+	for u: Dictionary in DB.UPGRADES:
+		while Save.buy_upgrade(u.id): pass
+		ok(Save.upgrade_level(u.id) == DB.DEMO.upgrade_levels, "demo upgrade cap " + u.id)
+	ok(Save.daily_challenge().gun in DB.DEMO.gun, "demo daily gun")
+	# Stages: the first three, then remixes of those three only.
+	var g := Game.new()
+	var allowed: Array = DB.BIOMES.slice(0, 3).map(func(b: Dictionary) -> String: return b.id)
+	var foes := {}
+	for i in 3:
+		for e: Array in DB.BIOMES[i].enemies: foes[e[0]] = true
+	for s in range(0, 3000, 5):
+		var b := g.biome_at(DB.biome_index_at(s))
+		ok(b.base in allowed and b.enemies.all(func(e: Array) -> bool: return foes.has(e[0])), "demo stage at %d" % s)
+		ok(DB.biome_start(DB.biome_index_at(s)) <= s and DB.biome_start(DB.biome_index_at(s) + 1) > s, "demo stage bounds at %d" % s)
+	g.free()
+	Device.demo = false
+	ok(Save.daily_challenge() == full_daily, "full daily unchanged")
+
 func _ready() -> void:
 	Device.pc = false      # these cover the phone edition
 	Save.save_path = "user://test_unit.json"
@@ -150,5 +196,6 @@ func _ready() -> void:
 	Save.data.coins = 5
 	Save.reset_all()
 	ok(Save.data.no_ads and Save.data.coins == 0, "reset keeps purchase")
+	demo_checks()
 	print("unit done, fails=", fails)
 	get_tree().quit(fails)

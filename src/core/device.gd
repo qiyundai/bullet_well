@@ -3,6 +3,8 @@ class_name Device
 
 ## Desktop edition: wide layout, focus navigation, no ads. Tests flip this to check the phone edition.
 static var pc := not OS.has_feature("mobile")
+## Demo build: a few unlocks and the first stages only. Set by the "demo" export feature; DB.DEMO lists what is in it.
+static var demo := OS.has_feature("demo") or "demo" in OS.get_cmdline_user_args()
 static var using_pad := false
 static var pad_id := 0
 ## True while the player navigates with keys or a controller, so the focus outline shows.
