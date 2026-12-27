@@ -53,9 +53,24 @@ func _ready() -> void:
 	Save._sanitize()
 	Ads.auto_close_simulated = true
 	app = App.new()
+	app._live = true      # as when launched for real; _ready sets it again from the scene file
+	app.scene_file_path = "res://src/main.tscn"
 	add_child(app)
 	await wait(0.2)
 	ok(app._screen is MenuScreen, "opens on menu")
+	# First launch asks for a control scheme
+	ok(app._overlay is ControlsScreen, "first launch asks for controls")
+	app._go_back()
+	ok(app._overlay is ControlsScreen, "and back does not skip it")
+	(app._overlay.find_child("Flip", true, false) as Button).pressed.emit()
+	ok(Save.setting("flip_controls") and ControlsScreen.run_side() == "Right", "the running hand can be swapped there")
+	(app._overlay.find_child("Choose_one", true, false) as Button).pressed.emit()
+	await wait(0.05)
+	ok(app._overlay == null and TouchControls.scheme() == "one", "choosing closes it")
+	app.show_menu()
+	ok(app._overlay == null, "and it does not come back")
+	app._live = false
+	Save.data.settings.flip_controls = false
 	ok(press("PLAY"), "play button")
 	await wait(0.2)
 	ok(app.game != null and app.hud != null and app._screen == null, "run starts")
@@ -64,7 +79,33 @@ func _ready() -> void:
 	# Touch events arrive in window pixels.
 	var k := Vector2(get_window().size) / v
 	app.game.player.invuln = 60.0      # a stray shot of its own must not end the run early
-	# Lean and tap
+	# One thumb, anywhere on the screen
+	var spot := Vector2(v.x * 0.7, 1000) * k
+	var ox := app.game.player.position.x
+	touch(0, spot, true)
+	await slide(0, spot, spot + Vector2(-70, 10) * k, 0.15)
+	await wait(0.4)
+	ok(absf(app.game.player.position.x - ox + 119.0) < 12.0 and app.game.player.floor_plat != null, "one thumb slides the blob along")
+	await slide(0, spot + Vector2(-70, 10) * k, spot + Vector2(-70, 130) * k, 0.07)
+	await wait(0.1)
+	ok(app.game.jump_held and app.game.player.position.y < Game.START_Y - 10.0, "and flicks down to jump")
+	app.pause()
+	await slide(0, spot, spot + Vector2(120, 0) * k, 0.1)
+	ok(app.game.thumb.travel == 0.0, "sliding over the pause screen does not steer")
+	app.resume()
+	ox = app.game.player.position.x
+	await slide(0, spot + Vector2(120, 0) * k, spot + Vector2(30, 0) * k, 0.15)
+	await wait(0.3)
+	ok(app.game.player.position.x < ox - 60.0, "the same thumb carries on afterwards")
+	touch(0, spot, false)
+	await wait(1.1)
+	ok(absf(app.game.input_x) < 0.05 and not app.game.jump_held, "lifting comes to rest")
+	app.game.player.floor_plat = null      # it may have landed on a ledge: back to the ground
+	app.game.player.position = Vector2(Game.MID, Game.START_Y - 2.0)
+	await wait(0.3)
+	Save.data.settings.controls = "two"
+	await wait(0.05)
+	# Two thumbs
 	var rest := Vector2(180, 1000) * k
 	var side := Vector2(v.x - 160.0, 1000) * k
 	var lean := Vector2(40, 0) * k
@@ -91,7 +132,7 @@ func _ready() -> void:
 	ok(app.game.player.position == hy and app.game.thumb.taps.is_empty(), "nothing moves while paused")
 	var dial: ResponseDial = app._overlay.find_children("*", "VBoxContainer", true, false).filter(func(n: Node) -> bool: return n is ResponseDial)[0]
 	(dial.get_child(1) as HSlider).value = 1.0
-	ok(Save.setting("thumb_response") == 1.0 and Thumb.tune(Thumb.DELAY) == 0.0, "the pause screen sets the response mid-run")
+	ok(Save.setting("thumb_response") == 1.0 and Save.setting("one_response") == 0.5 and app.game.thumb.tune(Thumb.DELAY) == 0.0, "the pause screen sets the response mid-run")
 	app.resume()
 	await wait(0.05)
 	ok(app.game.input_x == 1.0, "a thumb that stayed down carries on after a pause")
@@ -107,7 +148,18 @@ func _ready() -> void:
 	touch(1, Vector2(v.x - 60.0, 60) * k, false)
 	await wait(0.6)
 	# The older buttons
-	Save.data.settings.thumb = false
+	# Swapped: right thumb runs, left thumb jumps
+	Save.data.settings.flip_controls = true
+	touch(0, side, true)
+	await slide(0, side, side + lean, 0.04)
+	touch(1, rest, true)
+	await wait(0.12)
+	ok(app.game.input_x == 1.0 and app.game.jump_held, "swapped hands: right runs, left jumps")
+	touch(0, side, false)
+	touch(1, rest, false)
+	Save.data.settings.flip_controls = false
+	await wait(0.6)
+	Save.data.settings.controls = "buttons"
 	await wait(0.05)
 	var x0 := app.game.player.position.x
 	touch(0, c[1] * k, true)

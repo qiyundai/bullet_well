@@ -1,5 +1,5 @@
 class_name ResponseDial extends VBoxContainer
-## How quickly the running thumb takes effect: from relaxed to zero lag. Works in the middle of a run.
+## How quickly the thumb takes effect, from relaxed to zero lag. Each thumb scheme keeps its own. Works in the middle of a run.
 
 var _word := Kit.label("", 22, Kit.GOLD)
 
@@ -12,9 +12,10 @@ func _init() -> void:
 	row.add_child(l)
 	row.add_child(_word)
 	add_child(row)
-	var s := Kit.slider(Save.setting("thumb_response"), 0.0, 1.0)
+	var key := Thumb.response_key(TouchControls.scheme() == "one")
+	var s := Kit.slider(Save.setting(key), 0.0, 1.0)
 	s.value_changed.connect(func(v: float) -> void:
-		Save.data.settings.thumb_response = v
+		Save.data.settings[key] = v
 		_name(v))
 	s.drag_ended.connect(func(_c: bool) -> void: Save.flush())
 	add_child(s)

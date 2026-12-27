@@ -32,7 +32,7 @@ var pickups: Array[Pickup] = []
 
 var input_x := 0.0
 var jump_held := false
-var thumb: Thumb                # phones: lean and tap control, when it is switched on
+var thumb: Thumb                # phones: one- or two-thumb control, when it is switched on
 var ticking := false
 var over := false
 var bot: RefCounted           # tests plug an autopilot in here
@@ -187,6 +187,7 @@ func step(dt: float) -> void:
 	if bot != null:
 		bot.think(self, dt)
 	elif thumb != null:
+		thumb.tick(player, dt, Time.get_ticks_usec() / 1e6)
 		input_x = clampf(thumb.run() + Device.move_axis(), -1.0, 1.0)
 		jump_held = thumb.held() or Device.jump_down()
 	time += dt

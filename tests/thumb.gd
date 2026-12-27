@@ -6,20 +6,25 @@ var t: Thumb
 var game: Game
 var at := Vector2.ZERO
 var clock := 0.0
+var jumps := 0
 
 func ok(c: bool, what: String) -> void:
 	print(("  ok   " if c else "  FAIL ") + what)
 	fails += 0 if c else 1
 
 ## A fresh thumb resting on the glass, on a fresh run.
-func rest() -> void:
+func rest(one := false) -> void:
 	if game != null:
 		game.free()
 	game = Game.new()
 	game.set_process(false)
 	add_child(game)
 	game.begin({})
-	t = Thumb.new()
+	for p in game.platforms:
+		if p.position.y < -40.0:
+			p.position.y -= 5000.0      # only the ground, so every jump is the same
+	t = Thumb.new(one)
+	jumps = 0
 	game.thumb = t
 	at = Vector2(200, 1000)
 	clock = 0.0
@@ -34,13 +39,16 @@ func move(by: Vector2, secs: float, noise := 0.0, until := 9.0) -> float:
 		at += by / n
 		clock += 1.0 / hz
 		if by != Vector2.ZERO or noise > 0.0:
-			t.drag(0, at + Vector2(randf_range(-noise, noise), randf_range(-noise, noise)), clock)
+			if t.drag(0, at + Vector2(randf_range(-noise, noise), randf_range(-noise, noise)), clock, game.player):
+				jumps += 1
+				game.player.press_jump()
 		if when == INF and t.run() == until:
 			when = (i + 1) / hz
 		step()
 	return when
 
 func step() -> void:
+	t.tick(game.player, 1.0 / hz, clock)
 	game.input_x = t.run()
 	game.jump_held = t.held()
 	game.player.tick(1.0 / hz)
@@ -69,6 +77,8 @@ func _ready() -> void:
 		print("%d Hz" % hz)
 		checks()
 		dial()
+		slides()
+		one_thumb()
 	print("THUMB fails=%d" % fails)
 	get_tree().quit(fails)
 
@@ -89,10 +99,136 @@ func dial() -> void:
 			move(Vector2(-500.0 / hz, 0), 1.0 / hz)
 			n += 1
 		var ms := n / hz * 1000.0
-		ok(still and ran and ms <= last, "dial at %d%%: rests still, runs, full turn in %d ms" % [r * 100.0, roundi(ms)])
+		ok(still and ran and ms <= last, "two thumb dial at %d%%: rests still, runs, full turn in %d ms" % [r * 100.0, roundi(ms)])
 		last = ms
 	ok(last <= 17.0, "zero lag turns at full speed within one frame")
 	Save.data.settings.thumb_response = 0.5
+
+
+## One thumb drags the blob along.
+func slides() -> void:
+	rest(true)
+	var x0 := game.player.position.x
+	move(Vector2(80, 0), 0.3)
+	move(Vector2.ZERO, 0.4)
+	var went := game.player.position.x - x0
+	ok(absf(went - 136.0) < 6.0 and absf(game.player.vel.x) < 8.0, "sliding 80 moves the blob 136 and stops (%.1f)" % went)
+	rest(true)
+	x0 = game.player.position.x
+	move(Vector2(80, 0), 0.05)
+	var far := 0.0
+	for i in int(hz):
+		clock += 1.0 / hz
+		step()
+		far = maxf(far, game.player.position.x - x0)
+	ok(far < 144.0, "a fast slide does not overshoot (%.1f)" % far)
+	rest(true)
+	move(Vector2(30, 0), 0.5)
+	ok(game.player.vel.x > 60.0 and game.player.vel.x < 160.0, "a slow slide walks (%.0f)" % game.player.vel.x)
+	var last_ms := INF
+	var last_on := INF
+	for r: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
+		Save.data.settings.one_response = r
+		rest(true)
+		x0 = game.player.position.x
+		move(Vector2.ZERO, 2.0, 0.8)
+		var still := absf(game.player.position.x - x0) < 6.0
+		move(Vector2(200, 0), 0.15)
+		var n := 0
+		while game.player.vel.x > -200.0 and n < 100:
+			move(Vector2(-800.0 / hz, 0), 1.0 / hz)
+			n += 1
+		var ms := n / hz * 1000.0
+		rest(true)
+		move(Vector2(200, 0), 0.15)
+		x0 = game.player.position.x
+		fly(0.8)
+		var on := game.player.position.x - x0
+		ok(still and jumps == 0 and ms <= last_ms and on <= last_on + 1.0, "one thumb dial at %d%%: rests still, turns in %d ms, runs on %.0f after the thumb stops" % [r * 100.0, roundi(ms), on])
+		last_ms = ms
+		last_on = on
+	ok(last_ms <= 34.0 and last_on < 36.0, "zero lag turns within two frames and stops with the thumb")
+	Save.data.settings.one_response = 0.5
+
+
+## Lets the clock run with the thumb still, and returns how high the blob got.
+func fly(secs := 1.0) -> float:
+	var y0 := game.player.position.y
+	var best := 0.0
+	for i in int(secs * hz):
+		clock += 1.0 / hz
+		step()
+		best = maxf(best, y0 - game.player.position.y)
+	return best
+
+
+func one_thumb() -> void:
+	for r: float in [0.0, 0.5, 1.0]:
+		Save.data.settings.one_response = r
+		var at_dial := "at %d%% " % (r * 100.0)
+		var bad := 0
+		for deg: float in [0.0, 15.0, 30.0]:
+			for sp: float in [300.0, 1000.0, 2500.0]:
+				rest(true)
+				var dir := Vector2.from_angle(deg_to_rad(-deg))
+				for i in 4:
+					move(dir * 150.0, 150.0 / sp, 0.4)
+					move(-dir * 150.0, 150.0 / sp, 0.4)
+				bad += jumps
+		ok(bad == 0, at_dial + "slides slanted up to 30 degrees are never jumps (%d)" % bad)
+		var missed := 0
+		var pushed := 0.0
+		for way: float in [-1.0, 1.0]:
+			for deg: float in [0.0, 18.0, -18.0]:
+				for f: Array in [[60.0, 0.05], [120.0, 0.07], [200.0, 0.12]]:
+					rest(true)
+					var x0 := game.player.position.x
+					move(Vector2(0, f[0] * way).rotated(deg_to_rad(deg)), f[1], 0.4)
+					missed += absi(jumps - 1)
+					# Bringing the thumb straight back is not a second jump.
+					move(Vector2(0, -f[0] * way * 0.8).rotated(deg_to_rad(deg)), 0.14, 0.4)
+					missed += absi(jumps - 1)
+					fly(0.3)
+					pushed = maxf(pushed, absf(game.player.position.x - x0))
+		ok(missed == 0, at_dial + "a flick up or down is one jump, also when the thumb comes back (%d wrong)" % missed)
+		ok(pushed < 30.0, at_dial + "a flick hardly pushes the blob sideways (%.0f)" % pushed)
+		rest(true)
+		var y0 := at.y
+		for i in 6:
+			move(Vector2(0, -100.0 if i % 2 == 0 else 100.0), 0.07, 0.4)
+			fly(1.1)
+		ok(jumps == 6 and absf(at.y - y0) < 1.0, at_dial + "up and down in turn is six jumps with no drift (%d)" % jumps)
+		rest(true)
+		for i in 5:
+			move(Vector2(0, -80), 0.06, 0.4)
+			move(Vector2(0, 80), 0.14, 0.4)
+			fly(0.9)
+		ok(jumps == 5, at_dial + "so are flicks that always go up (%d)" % jumps)
+		rest(true)
+		move(Vector2(0, -120), 0.07)
+		var tall := fly()
+		rest(true)
+		move(Vector2(0, -32), 0.04)
+		var hop := fly()
+		ok(tall > 150.0 and hop > 15.0 and (hop < tall * 0.6 or r == 1.0), at_dial + "a long flick jumps high (%.0f), a short one hops (%.0f)" % [tall, hop])
+	Save.data.settings.one_response = 0.5
+	rest(true)
+	move(Vector2(0, -300), 1.2, 0.5)
+	ok(jumps == 0 and absf(t.run()) < 0.1, "one thumb drifting slowly up does nothing")
+	rest(true)
+	move(Vector2(0, -120), 0.07)
+	t.up(0)
+	ok(fly() > 150.0 and not t.held(), "lifting off keeps the full jump, then lets go")
+	rest(true)
+	move(Vector2(100, -100), 0.07)
+	ok(jumps == 1 and t.run() > 0.9, "a diagonal flick jumps sideways")
+	rest(true)
+	move(Vector2(0, -120), 0.07)
+	fly(0.65)
+	var fell := game.player.vel.y
+	move(Vector2(0, 60), 0.05)
+	ok(fell > 0.0 and jumps == 2, "a flick while falling asks for another jump")
+	ok(not t.held(), "and drops a glide")
 
 
 func checks() -> void:

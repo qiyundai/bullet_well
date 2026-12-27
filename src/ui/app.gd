@@ -46,6 +46,8 @@ func _ready() -> void:
 				pause())
 	get_viewport().size_changed.connect(_on_resize)
 	show_menu()
+	if _live and not Device.pc and Save.setting("controls") == "":
+		set_overlay(ControlsScreen.new(self))
 	await get_tree().create_timer(0.8).timeout
 	Ads.start()
 	Iap.start()

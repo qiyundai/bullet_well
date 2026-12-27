@@ -32,7 +32,7 @@ func _init(a: App) -> void:
 				v.add_child(Kit.label(p.desc, 17, Kit.MUTED, false, true))
 				r.add_child(v)
 				held.add_child(r)
-	if not Device.pc and Save.setting("thumb"):
+	if not Device.pc and TouchControls.scheme() != "buttons":
 		box.add_child(ResponseDial.new())
 	action("Resume", "yellow", app.resume, "ui/play", 36)
 	var restart := action("Restart", "blue", func() -> void: app.start_run(g.challenge), "ui/retry")

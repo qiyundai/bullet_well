@@ -55,6 +55,7 @@ func fill(rich: bool) -> void:
 	Save.data.settings.music = 0.0
 	Save.data.settings.sfx = 0.0
 	Save.data.settings.fullscreen = false
+	Save.data.settings.controls = "two"
 	Sfx.apply_volumes()
 	if not rich:
 		return
@@ -90,6 +91,20 @@ func tour(state: String) -> void:
 			["settings", func() -> Screen: return SettingsScreen.new(app)]]:
 		app.set_screen(s[1].call())
 		await look(s[0] + " " + state)
+	if not Device.pc:
+		for c: String in ["one", "buttons", "two"]:
+			Save.data.settings.controls = c
+			Save.data.settings.flip_controls = c == "buttons"
+			app.set_screen(SettingsScreen.new(app))
+			await look("settings %s %s" % [c, state])
+			app.set_overlay(ControlsScreen.new(app))
+			await look("controls %s %s" % [c, state])
+			app.set_overlay(null)
+		Save.data.settings.controls = ""
+		app.set_overlay(ControlsScreen.new(app))
+		await look("controls first %s" % state)
+		app.set_overlay(null)
+		Save.data.settings.controls = "two"
 	# Every mission text, finished and unfinished.
 	var keep: Array = Save.data.missions.duplicate(true)
 	var m := MissionScreen.new(app)
@@ -110,6 +125,13 @@ func tour(state: String) -> void:
 
 
 func in_run() -> void:
+	if not Device.pc:
+		for c: String in ["one", "two"]:
+			Save.data.settings.controls = c
+			Save.data.tutorial_done = false
+			app.start_run()
+			await look("lesson " + c)
+		Save.data.tutorial_done = true
 	app.start_run()
 	await look("hud banner")
 	var g := app.game

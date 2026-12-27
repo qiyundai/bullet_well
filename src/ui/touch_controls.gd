@@ -1,6 +1,7 @@
 class_name TouchControls extends Control
-## Two schemes, picked in settings:
-## - Lean and tap: one thumb leans to run, the other taps to jump, read by Thumb.
+## Three schemes, picked on the first launch or in settings:
+## - Two thumbs: one leans to run, the other taps to jump, read by Thumb.
+## - One thumb: it slides to run and flicks up or down to jump, also read by Thumb.
 ## - Buttons: run on one side, jump on the other. Zones are far bigger than the art.
 
 const R := 66.0
@@ -19,7 +20,13 @@ func _init(g: Game) -> void:
 
 
 func thumb() -> bool:
-	return not Device.pc and Save.setting("thumb")
+	return not Device.pc and scheme() != "buttons"
+
+
+## "two", "one" or "buttons".
+static func scheme() -> String:
+	var s: String = Save.setting("controls")
+	return s if s in ["one", "buttons"] else "two"
 
 
 func _centers() -> Array:
@@ -68,11 +75,15 @@ func _thumb_input(e: InputEvent) -> void:
 		# A finger we do not know was already resting there when the run began: it may start leaning.
 		if game.ticking and not game.thumb.fingers.has(e.index) and not _jump_side(e.position) and not game.thumb.taps.has(e.index):
 			game.thumb.down(e.index, e.position, now, false)
-		game.thumb.drag(e.index, e.position, now)
+		if not game.ticking and game.thumb.one and game.thumb.fingers.has(e.index):
+			game.thumb.down(e.index, e.position, now, false)      # moving over a menu is not a slide
+			return
+		if game.thumb.drag(e.index, e.position, now, game.player) and game.ticking:
+			game.player.press_jump()
 
 
 func _jump_side(p: Vector2) -> bool:
-	return (p.x > size.x * 0.5) != bool(Save.setting("flip_controls"))
+	return scheme() == "two" and (p.x > size.x * 0.5) != bool(Save.setting("flip_controls"))
 
 
 ## The system may keep the "finger lifted" event to itself when another app or an ad takes over.
@@ -98,8 +109,12 @@ func _process(d: float) -> void:
 		_touches.clear()      # the finger that opened a menu must not steer afterwards
 	if game.bot != null:
 		return
-	if thumb() != (game.thumb != null):
-		game.thumb = Thumb.new() if thumb() else null
+	if not thumb():
+		game.thumb = null
+	elif game.thumb == null or game.thumb.one != (scheme() == "one"):
+		game.thumb = Thumb.new(scheme() == "one")
+	if game.thumb != null and not game.ticking:
+		game.thumb.travel = 0.0
 	if game.thumb != null:
 		var k := Device.jump_down()
 		if k and not _was_jump:
@@ -145,15 +160,27 @@ func _draw() -> void:
 		draw_colored_polygon(PackedVector2Array([c[i] + d * r * 0.5, c[i] - d * r * 0.3 + n * r * 0.45, c[i] - d * r * 0.3 - n * r * 0.45]), Color(1, 1, 1, a + 0.25))
 
 
-## Marks each thumb: arrows beside the running one light up with the way it leans. The first lesson shows ghost thumbs.
+## Marks each thumb: arrows around it light up with the way it runs or flicks. A slide also shows where it is sending the blob. The first lesson shows ghost thumbs.
 func _draw_thumb() -> void:
 	if game.thumb == null:
 		return
 	for f: Dictionary in game.thumb.fingers.values():
-		_draw_lean(f.at, f.dir, 0.22)
+		_draw_lean(f.at, f.dir if not game.thumb.one else signf(game.thumb.travel) if absf(game.thumb.travel) > 14.0 else 0.0, 0.22)
+		if game.thumb.one:
+			_draw_flick(f.at, game.thumb.flicked if Time.get_ticks_usec() / 1e6 - game.thumb.flicked_at < 0.2 else 0.0, 0.12)
 	for p: Vector2 in game.thumb.taps.values():
 		draw_arc(p, 62.0, 0, TAU, 48, Color(1, 1, 1, 0.45), 5.0, true)
+	if game.thumb.one and game.player.alive and absf(game.thumb.travel) > 14.0:
+		var to := game.get_viewport().canvas_transform * (game.player.position + Vector2(game.thumb.travel, Player.FEET - 6.0))
+		to.x = clampf(to.x, 20.0, size.x - 20.0)
+		var a := clampf((absf(game.thumb.travel) - 14.0) / 40.0, 0.0, 0.7)
+		draw_circle(to, 8.0, Color(0, 0, 0, a * 0.8))
+		draw_circle(to, 5.0, Color(1, 1, 1, a))
 	if not highlight:
+		return
+	if game.thumb.one:
+		if game.thumb.fingers.is_empty():
+			_draw_one_lesson()
 		return
 	var side := -1.0 if Save.setting("flip_controls") else 1.0
 	var y := size.y - 200.0
@@ -169,6 +196,28 @@ func _draw_thumb() -> void:
 		draw_arc(at, 50.0 + minf(t, 0.35) * 90.0, 0, TAU, 48, Color(1, 1, 1, 0.7 if on else 0.25), 5.0, true)
 		_draw_arrow(at + Vector2(0, -108), Vector2.UP, 0.9 if on else 0.4)
 		_draw_ghost(at, 0.86 if on else 1.1)
+
+
+## A ghost thumb slides both ways, flicks up, slides again from up there and flicks down.
+func _draw_one_lesson() -> void:
+	var half := 2.4
+	var t := fmod(_t, half * 2.0)
+	var second := t >= half
+	t = fmod(t, half)
+	var home := Vector2(size.x * 0.5 + 185.0, size.y - 220.0)
+	var slide := sin(t / 1.6 * TAU) if t < 1.6 else 0.0
+	var way := signf(cos(t / 1.6 * TAU)) if t < 1.6 else 0.0
+	var k := smoothstep(1.7, 1.82, t)
+	var at := home + Vector2(slide * 80.0, lerpf(50.0, -50.0, 1.0 - k if second else k))
+	for v: Vector2 in [Vector2.LEFT, Vector2.RIGHT]:
+		_draw_arrow(home + v * 140.0, v, 0.9 if v.x == way else 0.4)
+	_draw_flick(home, (1.0 if second else -1.0) if t > 1.7 and t < 2.1 else 0.0, 0.4)
+	_draw_ghost(at, 1.0)
+
+
+func _draw_flick(at: Vector2, way: float, dim: float) -> void:
+	for v: Vector2 in [Vector2.UP, Vector2.DOWN]:
+		_draw_arrow(at + v * 112.0, v, 0.9 if v.y == way else dim)
 
 
 func _draw_lean(at: Vector2, dir: float, dim: float) -> void:
