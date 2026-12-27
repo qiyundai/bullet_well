@@ -25,6 +25,18 @@ func touch(i: int, p: Vector2, down: bool) -> void:
 	e.pressed = down
 	Input.parse_input_event(e)
 
+func slide(i: int, from: Vector2, to: Vector2, secs: float) -> void:
+	var t0 := Time.get_ticks_msec()
+	var was := from
+	while was != to:
+		await get_tree().process_frame
+		var e := InputEventScreenDrag.new()
+		e.index = i
+		e.position = from.lerp(to, minf(1.0, (Time.get_ticks_msec() - t0) / 1000.0 / secs))
+		e.relative = e.position - was
+		was = e.position
+		Input.parse_input_event(e)
+
 func kill_player() -> void:
 	var p := app.game.player
 	p.shields = 0
@@ -51,6 +63,52 @@ func _ready() -> void:
 	var c: Array = app.hud._touch._centers()
 	# Touch events arrive in window pixels.
 	var k := Vector2(get_window().size) / v
+	app.game.player.invuln = 60.0      # a stray shot of its own must not end the run early
+	# Lean and tap
+	var rest := Vector2(180, 1000) * k
+	var side := Vector2(v.x - 160.0, 1000) * k
+	var lean := Vector2(40, 0) * k
+	var px := app.game.player.position.x
+	touch(0, rest, true)
+	await wait(0.1)
+	ok(app.game.input_x == 0.0, "a resting thumb does nothing")
+	await slide(0, rest, rest + lean, 0.04)
+	await wait(0.15)
+	ok(app.game.input_x == 1.0 and app.game.player.position.x > px + 25.0 and app.game.player.floor_plat != null, "leaning runs")
+	touch(1, side, true)
+	await wait(0.12)
+	ok(app.game.jump_held and app.game.input_x == 1.0 and app.game.player.position.y < Game.START_Y - 10.0, "the other thumb jumps on the run")
+	touch(1, side, false)
+	await slide(0, rest + lean, rest, 0.04)
+	await wait(0.05)
+	ok(app.game.input_x == -1.0 and not app.game.jump_held, "leaning back turns")
+	app.pause()
+	var hy := app.game.player.position
+	await slide(0, rest, rest + lean, 0.04)
+	touch(1, side, true)
+	await wait(0.1)
+	touch(1, side, false)
+	ok(app.game.player.position == hy and app.game.thumb.taps.is_empty(), "nothing moves while paused")
+	var dial: ResponseDial = app._overlay.find_children("*", "VBoxContainer", true, false).filter(func(n: Node) -> bool: return n is ResponseDial)[0]
+	(dial.get_child(1) as HSlider).value = 1.0
+	ok(Save.setting("thumb_response") == 1.0 and Thumb.tune(Thumb.DELAY) == 0.0, "the pause screen sets the response mid-run")
+	app.resume()
+	await wait(0.05)
+	ok(app.game.input_x == 1.0, "a thumb that stayed down carries on after a pause")
+	app.pause()
+	touch(0, rest + lean, false)
+	await wait(0.05)
+	app.resume()
+	await wait(0.05)
+	ok(app.game.input_x == 0.0, "one that let go during it does not")
+	touch(1, Vector2(v.x - 60.0, 60) * k, true)
+	await wait(0.05)
+	ok(not app.game.jump_held, "reaching for the pause button is not a jump")
+	touch(1, Vector2(v.x - 60.0, 60) * k, false)
+	await wait(0.6)
+	# The older buttons
+	Save.data.settings.thumb = false
+	await wait(0.05)
 	var x0 := app.game.player.position.x
 	touch(0, c[1] * k, true)
 	await wait(0.25)

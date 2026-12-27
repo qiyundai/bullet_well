@@ -32,6 +32,7 @@ var pickups: Array[Pickup] = []
 
 var input_x := 0.0
 var jump_held := false
+var thumb: Thumb                # phones: lean and tap control, when it is switched on
 var ticking := false
 var over := false
 var bot: RefCounted           # tests plug an autopilot in here
@@ -185,6 +186,9 @@ func step(dt: float) -> void:
 	_fit_view()
 	if bot != null:
 		bot.think(self, dt)
+	elif thumb != null:
+		input_x = clampf(thumb.run() + Device.move_axis(), -1.0, 1.0)
+		jump_held = thumb.held() or Device.jump_down()
 	time += dt
 	_slow = maxf(0.0, _slow - dt)
 	# Slow motion hits the world harder than the player, so it feels like an advantage.

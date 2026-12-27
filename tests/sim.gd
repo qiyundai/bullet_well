@@ -18,9 +18,11 @@ func _ready() -> void:
 	if Device.pc:
 		get_window().size = Vector2i(1728, 972)
 		get_window().content_scale_size = Vector2i(1728, 972)
-	Save.save_path = "user://test_sim_%s%s%s.json" % [opt.gun, opt.char, opt.from]
+	Save.save_path = "user://test_sim_%s%s%s%s.json" % [opt.gun, opt.char, opt.from, opt.get("thumb", "")]
 	Save.data = Save.defaults()
 	Save._sanitize()
+	if opt.has("response"):
+		Save.data.settings.thumb_response = float(opt.response)
 	Sfx.set_process(false)
 	await get_tree().process_frame
 	await run_all()
@@ -58,7 +60,7 @@ func one() -> void:
 	game = Game.new()
 	game.set_process(false)
 	add_child(game)
-	var bot := TestBot.new()
+	var bot: TestBot = ThumbBot.new() if opt.get("thumb", "") == "1" else TestBot.new()
 	bot.god = opt.mode == "cover"
 	bot.skill = float(opt.skill)
 	game.bot = bot

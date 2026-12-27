@@ -29,8 +29,14 @@ func _fill() -> void:
 	if Device.pc:
 		_controls()
 	else:
+		_toggle("Lean and tap", "thumb")
 		_toggle("Swap control sides", "flip_controls")
-		_slider("Button size", "ui/gear", "button_scale", 0.75, 1.35)
+		if Save.setting("thumb"):
+			var p := Kit.panel("card", 20)
+			p.add_child(ResponseDial.new())
+			_grid.add_child(p)
+		else:
+			_slider("Button size", "ui/gear", "button_scale", 0.75, 1.35)
 	if Iap.available():
 		_grid.add_child(_wide("Remove ads  %s" % Iap.price, "purple", Iap.buy))
 	if Iap.can_restore():
@@ -72,27 +78,8 @@ func _card(title: String) -> HBoxContainer:
 
 func _slider(title: String, _icon: String, key: String, lo: float, hi: float) -> void:
 	var r := _card(title)
-	var s := HSlider.new()
-	s.min_value = lo
-	s.max_value = hi
-	s.step = 0.05
-	s.value = Save.setting(key)
-	s.custom_minimum_size = Vector2(320, 56)
-	s.focus_mode = Control.FOCUS_ALL if Device.pc else Control.FOCUS_NONE
-	var track := StyleBoxFlat.new()
-	track.bg_color = Color("2a1214")
-	track.set_corner_radius_all(10)
-	track.set_border_width_all(4)
-	track.border_color = Color.BLACK
-	track.content_margin_top = 10
-	track.content_margin_bottom = 10
-	var fill := track.duplicate()
-	fill.bg_color = Kit.GOLD
-	s.add_theme_stylebox_override("slider", track)
-	s.add_theme_stylebox_override("grabber_area", fill)
-	s.add_theme_stylebox_override("grabber_area_highlight", fill)
-	for n: String in ["grabber", "grabber_highlight"]:
-		s.add_theme_icon_override(n, _knob())
+	var s := Kit.slider(Save.setting(key), lo, hi)
+	s.custom_minimum_size.x = 320
 	# Sliders have no focus box of their own: outline the whole card.
 	var ring := Panel.new()
 	ring.add_theme_stylebox_override("panel", Kit.focus_style())
@@ -113,21 +100,6 @@ func _slider(title: String, _icon: String, key: String, lo: float, hi: float) ->
 	if key == "sfx":
 		s.drag_ended.connect(func(_c: bool) -> void: Sfx.play("coin"))
 	r.add_child(s)
-
-
-static var _knob_tex: ImageTexture
-
-static func _knob() -> Texture2D:
-	if _knob_tex == null:
-		var img := Image.create_empty(48, 48, false, Image.FORMAT_RGBA8)
-		for y in 48:
-			for x in 48:
-				var d := Vector2(x - 23.5, y - 23.5).length()
-				var c := Color.WHITE if d < 17.5 else Color.BLACK
-				c.a = clampf(23.5 - d, 0.0, 1.0)
-				img.set_pixel(x, y, c)
-		_knob_tex = ImageTexture.create_from_image(img)
-	return _knob_tex
 
 
 func _toggle(title: String, key: String) -> void:

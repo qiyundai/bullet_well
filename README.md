@@ -10,6 +10,8 @@ A one-more-try climbing game for PC, iOS and Android, made with Godot 4.7. Your 
 
 Keyboard: A/D or arrows to run, Space/W/Up to jump (hold for height), Esc to pause, F11 for fullscreen. Controllers work everywhere.
 
+Phone: two thumbs (`src/game/thumb.gd`). The left one stays on the screen and leans a few millimetres to run; the right one taps to jump (hold for height). A "Thumb response" dial in the pause screen and Settings goes from relaxed to zero lag. Settings can also swap the sides or switch back to on-screen buttons.
+
 ## PC and phone editions
 
 One codebase. `Device.pc` picks the edition at startup.
@@ -41,6 +43,7 @@ Add `edition=pc` to the sim and screenshot commands for the PC edition, and `dem
 godot --headless --path . --import
 godot --headless --path . res://tests/unit.tscn      # economy, saves, unlocks, ad pacing
 godot --headless --path . res://tests/flow.tscn      # menu, touch, death, revive, results
+godot --headless --path . res://tests/thumb.tscn     # leaning and tapping at 60 and 120 Hz
 godot --headless --path . res://tests/pc.tscn        # PC edition by keyboard and controller events
 godot --headless --path . res://tests/sim.tscn -- mode=play runs=60 limit=25     # balance
 godot --headless --path . res://tests/sim.tscn -- mode=cover from=0 runs=4 max=640  # every biome

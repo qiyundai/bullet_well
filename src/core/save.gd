@@ -38,7 +38,7 @@ static func defaults() -> Dictionary:
 		"bosses_beaten": [], "missions": [], "mission_serial": 0,
 		"daily": {"day": 0, "streak": 0, "challenge_day": 0, "challenge_best": 0, "challenge_won": 0, "ad_day": 0, "ad_count": 0,
 			"run_day": 0, "run_count": 0},
-		"settings": {"music": 0.7, "sfx": 0.9, "haptics": true, "shake": true, "flip_controls": false, "button_scale": 1.0, "left_hint": true, "fullscreen": true},
+		"settings": {"music": 0.7, "sfx": 0.9, "haptics": true, "shake": true, "flip_controls": false, "button_scale": 1.0, "thumb": true, "thumb_response": 0.5, "left_hint": true, "fullscreen": true},
 		"tutorial_done": false, "last_score": 0,
 	}
 

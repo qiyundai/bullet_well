@@ -1,5 +1,7 @@
 class_name TouchControls extends Control
-## Two thumbs: run on one side, jump on the other. Zones are far bigger than the art.
+## Two schemes, picked in settings:
+## - Lean and tap: one thumb leans to run, the other taps to jump, read by Thumb.
+## - Buttons: run on one side, jump on the other. Zones are far bigger than the art.
 
 const R := 66.0
 
@@ -14,6 +16,10 @@ func _init(g: Game) -> void:
 	game = g
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
+
+
+func thumb() -> bool:
+	return not Device.pc and Save.setting("thumb")
 
 
 func _centers() -> Array:
@@ -34,6 +40,9 @@ func _centers() -> Array:
 func _input(e: InputEvent) -> void:
 	if Device.pc:
 		return
+	if thumb():
+		_thumb_input(e)
+		return
 	if e is InputEventScreenTouch:
 		if e.pressed and e.position.y > get_viewport_rect().size.y * 0.3:
 			_touches[e.index] = e.position
@@ -43,6 +52,33 @@ func _input(e: InputEvent) -> void:
 			_touches.erase(e.index)
 	elif e is InputEventScreenDrag and _touches.has(e.index):
 		_touches[e.index] = e.position
+
+
+func _thumb_input(e: InputEvent) -> void:
+	if game.thumb == null:
+		return
+	var now := Time.get_ticks_usec() / 1e6
+	if e is InputEventScreenTouch:
+		# Let go of fingers at any time, but a press on a menu is not a control.
+		if not e.pressed:
+			game.thumb.up(e.index)
+		elif game.ticking and e.position.y > size.y * 0.3 and game.thumb.down(e.index, e.position, now, _jump_side(e.position)):
+			game.player.press_jump()
+	elif e is InputEventScreenDrag:
+		# A finger we do not know was already resting there when the run began: it may start leaning.
+		if game.ticking and not game.thumb.fingers.has(e.index) and not _jump_side(e.position) and not game.thumb.taps.has(e.index):
+			game.thumb.down(e.index, e.position, now, false)
+		game.thumb.drag(e.index, e.position, now)
+
+
+func _jump_side(p: Vector2) -> bool:
+	return (p.x > size.x * 0.5) != bool(Save.setting("flip_controls"))
+
+
+## The system may keep the "finger lifted" event to itself when another app or an ad takes over.
+func _notification(what: int) -> void:
+	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and is_instance_valid(game) and game.thumb != null:
+		game.thumb.clear()
 
 
 func _zone(p: Vector2) -> int:
@@ -61,6 +97,15 @@ func _process(d: float) -> void:
 	if not game.ticking and not _touches.is_empty():
 		_touches.clear()      # the finger that opened a menu must not steer afterwards
 	if game.bot != null:
+		return
+	if thumb() != (game.thumb != null):
+		game.thumb = Thumb.new() if thumb() else null
+	if game.thumb != null:
+		var k := Device.jump_down()
+		if k and not _was_jump:
+			game.player.press_jump()
+		_was_jump = k
+		queue_redraw()
 		return
 	var x := 0.0
 	var jump := false
@@ -82,6 +127,9 @@ func _process(d: float) -> void:
 func _draw() -> void:
 	if Device.pc or not (DisplayServer.is_touchscreen_available() or highlight):
 		return
+	if thumb():
+		_draw_thumb()
+		return
 	var c := _centers()
 	var s: float = Save.setting("button_scale")
 	var on := [game.input_x < 0.0, game.input_x > 0.0, game.jump_held]
@@ -95,3 +143,45 @@ func _draw() -> void:
 		var d := Vector2.LEFT if i == 0 else Vector2.RIGHT if i == 1 else Vector2.UP
 		var n := d.orthogonal()
 		draw_colored_polygon(PackedVector2Array([c[i] + d * r * 0.5, c[i] - d * r * 0.3 + n * r * 0.45, c[i] - d * r * 0.3 - n * r * 0.45]), Color(1, 1, 1, a + 0.25))
+
+
+## Marks each thumb: arrows beside the running one light up with the way it leans. The first lesson shows ghost thumbs.
+func _draw_thumb() -> void:
+	if game.thumb == null:
+		return
+	for f: Dictionary in game.thumb.fingers.values():
+		_draw_lean(f.at, f.dir, 0.22)
+	for p: Vector2 in game.thumb.taps.values():
+		draw_arc(p, 62.0, 0, TAU, 48, Color(1, 1, 1, 0.45), 5.0, true)
+	if not highlight:
+		return
+	var side := -1.0 if Save.setting("flip_controls") else 1.0
+	var y := size.y - 200.0
+	if game.thumb.fingers.is_empty():
+		var lean := clampf(sin(_t * 2.6) * 2.0, -1.0, 1.0)
+		var at := Vector2(size.x * 0.5 - side * (size.x * 0.5 - 165.0) + lean * 22.0, y)
+		_draw_lean(at, signf(lean) if absf(lean) > 0.6 else 0.0, 0.4)
+		_draw_ghost(at, 1.0)
+	if game.thumb.taps.is_empty():
+		var at := Vector2(size.x * 0.5 + side * (size.x * 0.5 - 145.0), y)
+		var t := fmod(_t, 1.2)
+		var on := t < 0.35
+		draw_arc(at, 50.0 + minf(t, 0.35) * 90.0, 0, TAU, 48, Color(1, 1, 1, 0.7 if on else 0.25), 5.0, true)
+		_draw_arrow(at + Vector2(0, -108), Vector2.UP, 0.9 if on else 0.4)
+		_draw_ghost(at, 0.86 if on else 1.1)
+
+
+func _draw_lean(at: Vector2, dir: float, dim: float) -> void:
+	for v: Vector2 in [Vector2.LEFT, Vector2.RIGHT]:
+		_draw_arrow(at + v * 92.0, v, 0.9 if v.x == dir else dim)
+
+
+func _draw_arrow(at: Vector2, v: Vector2, a: float) -> void:
+	var n := v.orthogonal() * 19.0
+	draw_colored_polygon(PackedVector2Array([at + v * 19.0, at - v * 13.0 + n, at - v * 13.0 - n]), Color(0, 0, 0, a * 0.5))
+	draw_colored_polygon(PackedVector2Array([at + v * 14.0, at - v * 10.0 + n * 0.75, at - v * 10.0 - n * 0.75]), Color(1, 1, 1, a))
+
+
+func _draw_ghost(at: Vector2, s: float) -> void:
+	draw_circle(at, 40.0 * s, Color(0, 0, 0, 0.45))
+	draw_circle(at, 34.0 * s, Color(1, 1, 1, 0.75))

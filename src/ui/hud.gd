@@ -321,7 +321,10 @@ func _tutorial() -> void:
 		return
 	var texts := ["Use the arrows to run.\nHold jump to go higher.", "The gun fires by itself and trails behind you.\nRun right and it points left.",
 		"Your own bullets bounce back.\nGrey is safe. Colour hurts!", ""]
-	if Device.pc:
+	if _touch.thumb():
+		var sides := ["Right", "Left"] if Save.setting("flip_controls") else ["Left", "Right"]
+		texts[0] = "%s thumb: lean to run.\n%s thumb: tap to jump." % sides
+	elif Device.pc:
 		texts[0] = "%s to run.\nHold %s to jump higher." % [Device.prompt("run"), Device.prompt("jump")]
 	var gates := [2, 6, 11]
 	if _hint_step < 3 and game.score >= gates[_hint_step]:

@@ -100,6 +100,10 @@ func jump_scale() -> float:
 	return (1.0 + 0.05 * game.perk("boots")) * (1.05 if char_id == "ribbert" else 1.0)
 
 
+func top_speed() -> float:
+	return SPEED * (1.0 + 0.08 * game.perk("boots")) * (1.12 if char_id == "tango" else 1.0)
+
+
 func gravity() -> float:
 	return GRAVITY * game.gravity_scale()
 
@@ -131,10 +135,12 @@ func tick(dt: float) -> void:
 		facing = signf(ax)
 
 	# Horizontal: near-instant on ground, slippery on ice.
-	var top := SPEED * (1.0 + 0.08 * game.perk("boots")) * (1.12 if char_id == "tango" else 1.0)
+	var top := top_speed()
 	var accel := 5200.0 if absf(ax) > 0.05 else 4200.0
 	if floor_plat != null and floor_plat.kind == "ice":
 		accel = 1000.0 if absf(ax) > 0.05 else 420.0
+	elif game.thumb != null:
+		accel /= maxf(Thumb.tune(Thumb.DELAY), 0.001)
 	vel.x = move_toward(vel.x, ax * top, accel * dt)
 
 	if jet > 0.0 or position.y > jet_until:
