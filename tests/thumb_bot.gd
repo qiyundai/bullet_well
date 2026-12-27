@@ -1,6 +1,6 @@
 class_name ThumbBot extends TestBot
 ## The same autopilot, but it may only move two pretend thumbs: one leans at human speed, overshoots and trembles,
-## the other takes time to come down and to lift.
+## the other takes time to come down and to lift. Or one that does both, with slanted flicks up and down in turn.
 
 const REACH := 900.0       # UI units per second
 const TAP_DELAY := 0.03
@@ -13,10 +13,19 @@ var _extra := 0.0
 var _tap := -1.0           # seconds since deciding to tap
 var _down := false
 var _gap := 0.0
+var _one := false
+var _flick := -1.0         # seconds since a flick began
+var _way := -1.0
+var _slant := 0.0
+
+
+func _init(one := false) -> void:
+	_one = one
+
 
 func think(g: Game, dt: float) -> void:
 	if g.thumb == null:
-		g.thumb = Thumb.new()
+		g.thumb = Thumb.new(_one)
 		g.thumb.down(0, _at, g.time, false)
 	var p := g.player
 	var kept := p._buffer
@@ -34,6 +43,9 @@ func think(g: Game, dt: float) -> void:
 	elif _extra > 0.0:
 		go = (_want if _want != 0.0 else signf(_at.x - t.fingers[0].far)) * minf(_extra, REACH * dt)
 		_extra -= absf(go)
+	if _one:
+		_think_one(g, p, dt, want_jump)
+		return
 	_at.x += go
 	t.drag(0, _at + Vector2(randf_range(-0.6, 0.6), randf_range(-0.6, 0.6)), g.time)
 	_gap -= dt
@@ -50,5 +62,34 @@ func think(g: Game, dt: float) -> void:
 			_down = false
 			_tap = -1.0
 			_gap = TAP_GAP
+	g.input_x = t.run()
+	g.jump_held = t.held()
+
+
+## Slides at human speed, slanted like a real thumb arc. A flick is 110 units in 70 ms, and it cannot slide meanwhile.
+func _think_one(g: Game, p: Player, dt: float, want_jump: bool) -> void:
+	var t := g.thumb
+	_gap -= dt
+	if want_jump and _flick < 0.0 and _gap <= 0.0:
+		_flick = 0.0
+		_slant = randf_range(-0.3, 0.3)
+	if _flick >= 0.0:
+		_flick += dt
+		_at += Vector2(_slant, 1.0) * _way * 110.0 / 0.07 * dt
+		if _flick >= 0.07:
+			_flick = -1.0
+			_way = -_way
+			_gap = 0.12
+	else:
+		var goal := _target.position.x - p.position.x if _target != null and is_instance_valid(_target) else 0.0
+		# Side-stepping a bullet: the parent already picked a direction away from the ledge.
+		if g.input_x != 0.0 and signf(g.input_x) != signf(goal):
+			goal = g.input_x * 120.0
+		var dx := clampf((goal - t.travel) / t.tune(Thumb.REACH), -1300.0 * dt, 1300.0 * dt)
+		if absf(dx) > 3.0:
+			_at += Vector2(dx, -dx * 0.35)
+	if t.drag(0, _at + Vector2(randf_range(-0.6, 0.6), randf_range(-0.6, 0.6)), g.time, p):
+		p.press_jump()
+	t.tick(p, dt, g.time)
 	g.input_x = t.run()
 	g.jump_held = t.held()

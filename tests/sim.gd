@@ -23,6 +23,7 @@ func _ready() -> void:
 	Save._sanitize()
 	if opt.has("response"):
 		Save.data.settings.thumb_response = float(opt.response)
+		Save.data.settings.one_response = float(opt.response)
 	Sfx.set_process(false)
 	await get_tree().process_frame
 	await run_all()
@@ -60,7 +61,7 @@ func one() -> void:
 	game = Game.new()
 	game.set_process(false)
 	add_child(game)
-	var bot: TestBot = ThumbBot.new() if opt.get("thumb", "") == "1" else TestBot.new()
+	var bot: TestBot = ThumbBot.new(opt.thumb == "one") if opt.get("thumb", "") != "" else TestBot.new()
 	bot.god = opt.mode == "cover"
 	bot.skill = float(opt.skill)
 	game.bot = bot

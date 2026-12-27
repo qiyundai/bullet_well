@@ -10,7 +10,13 @@ A one-more-try climbing game for PC, iOS and Android, made with Godot 4.7. Your 
 
 Keyboard: A/D or arrows to run, Space/W/Up to jump (hold for height), Esc to pause, F11 for fullscreen. Controllers work everywhere.
 
-Phone: two thumbs (`src/game/thumb.gd`). The left one stays on the screen and leans a few millimetres to run; the right one taps to jump (hold for height). A "Thumb response" dial in the pause screen and Settings goes from relaxed to zero lag. Settings can also swap the sides or switch back to on-screen buttons.
+Phone: the first launch asks which controls to use, and Settings can change them later (`src/game/thumb.gd`).
+
+- Two thumbs: one leans a few millimetres to run, the other taps to jump (hold for height). Either hand can do either job.
+- One thumb: it slides to run, as far as the blob should go, and flicks up or down to jump; a short flick is a hop.
+- On-screen buttons.
+
+Both thumb modes have their own "Thumb response" dial in the pause screen and Settings, from relaxed to zero lag.
 
 ## PC and phone editions
 

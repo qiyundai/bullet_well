@@ -140,7 +140,7 @@ func tick(dt: float) -> void:
 	if floor_plat != null and floor_plat.kind == "ice":
 		accel = 1000.0 if absf(ax) > 0.05 else 420.0
 	elif game.thumb != null:
-		accel /= maxf(Thumb.tune(Thumb.DELAY), 0.001)
+		accel /= maxf(game.thumb.delay(), 0.001)
 	vel.x = move_toward(vel.x, ax * top, accel * dt)
 
 	if jet > 0.0 or position.y > jet_until:

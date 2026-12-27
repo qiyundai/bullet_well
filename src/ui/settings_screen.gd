@@ -29,9 +29,13 @@ func _fill() -> void:
 	if Device.pc:
 		_controls()
 	else:
-		_toggle("Lean and tap", "thumb")
-		_toggle("Swap control sides", "flip_controls")
-		if Save.setting("thumb"):
+		var scheme := TouchControls.scheme()
+		_choice("Controls", ControlsScreen.NAMES[scheme], func() -> void: app.set_overlay(ControlsScreen.new(app, _fill)))
+		if scheme != "one":
+			_choice("Run with", "%s thumb" % ControlsScreen.run_side(), func() -> void:
+				Save.set_setting("flip_controls", not Save.setting("flip_controls"))
+				_fill.call_deferred())
+		if scheme != "buttons":
 			var p := Kit.panel("card", 20)
 			p.add_child(ResponseDial.new())
 			_grid.add_child(p)
@@ -100,6 +104,13 @@ func _slider(title: String, _icon: String, key: String, lo: float, hi: float) ->
 	if key == "sfx":
 		s.drag_ended.connect(func(_c: bool) -> void: Sfx.play("coin"))
 	r.add_child(s)
+
+
+func _choice(title: String, value: String, on_press: Callable) -> void:
+	var b := Kit.button(value, "blue", on_press, "", 22)
+	b.custom_minimum_size = Vector2(250, 66)
+	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER
+	_card(title).add_child(b)
 
 
 func _toggle(title: String, key: String) -> void:

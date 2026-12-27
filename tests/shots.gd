@@ -19,6 +19,7 @@ func _ready() -> void:
 	Ads.auto_close_simulated = true
 	Device.nav = Device.pc
 	Kit.refresh_focus()
+	Save.data.settings.controls = opt.get("controls", "two")
 	app = App.new()
 	add_child(app)
 	await wait(1.2)
@@ -51,6 +52,15 @@ func rich() -> void:
 			Save.data.achievements.append(a.id)
 
 func part_menus() -> void:
+	Save.data.settings.controls = ""
+	app.set_overlay(ControlsScreen.new(app))
+	await wait(0.9)
+	await snap("00_controls")
+	await wait(1.1)
+	await snap("00_controls_b")
+	Save.data.settings.controls = opt.get("controls", "two")
+	app.set_overlay(null)
+	await wait(0.1)
 	await snap("01_menu_new")
 	rich()
 	app.show_menu()
@@ -84,7 +94,12 @@ func part_play() -> void:
 	await snap("21_tutorial_tap")
 	app.game.thumb.down(0, Vector2(190, 1060), 0.0, false)
 	app.game.thumb.drag(0, Vector2(230, 1060), 0.1)
-	app.game.thumb.down(1, Vector2(570, 1080), 0.1, true)
+	if app.game.thumb.one:
+		app.game.thumb.drag(0, Vector2(230, 960), 0.15)
+		app.game.thumb.travel = 120.0
+		app.game.thumb.flicked_at = Time.get_ticks_usec() / 1e6
+	else:
+		app.game.thumb.down(1, Vector2(570, 1080), 0.1, true)
 	await wait(0.1)
 	await snap("22_thumbs_down")
 	app.game.thumb.clear()
