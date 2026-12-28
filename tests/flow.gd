@@ -140,6 +140,27 @@ func _ready() -> void:
 	app.game.player.floor_plat = null      # it may have landed on a ledge: back to the ground
 	app.game.player.position = Vector2(Game.MID, Game.START_Y - 2.0)
 	await wait(0.3)
+	# One thumb holding a stick that stays put
+	Save.data.settings.fixed_stick = true
+	await wait(0.05)
+	var base: Vector2 = app.hud._touch.stick() * k
+	touch(0, base, true)
+	await slide(0, base, base + Vector2(0, -90) * k, 0.3)
+	var left := 0
+	var rising := false
+	for i in 200:
+		await wait(0.02)
+		var on := app.game.player.vel.y < -400.0
+		left += 1 if on and not rising else 0
+		rising = on
+	ok(left >= 3, "holding the fixed stick up keeps jumping (%d in 4 s)" % left)
+	touch(0, base, false)
+	await wait(1.5)
+	ok(app.game.player.floor_plat != null, "and lifting ends it")
+	Save.data.settings.fixed_stick = false
+	app.game.player.floor_plat = null
+	app.game.player.position = Vector2(Game.MID, Game.START_Y - 2.0)
+	await wait(0.3)
 	Save.data.settings.controls = "two"
 	await wait(0.05)
 	# Two thumbs

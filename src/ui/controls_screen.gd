@@ -42,7 +42,7 @@ static func stick_text() -> String:
 
 
 func _one_what() -> String:
-	return "%s to run. Flick up or down to jump." % ("Push" if TouchControls.fixed() else "Slide")
+	return "Push to run. Push up to jump, hold it to keep jumping." if TouchControls.fixed() else "Slide to run. Flick up or down to jump."
 
 
 ## Returns the description, which can change with the stick.

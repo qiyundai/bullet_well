@@ -1,6 +1,7 @@
 class_name ThumbBot extends TestBot
 ## The same autopilot, but it may only move two pretend thumbs: one leans at human speed, overshoots and trembles,
-## the other takes time to come down and to lift. Or one that does both, with slanted flicks up and down in turn.
+## the other takes time to come down and to lift. Or one that does both, with slanted flicks up and down in turn,
+## or on a fixed stick up and back to the middle.
 
 const REACH := 900.0       # UI units per second
 const TAP_DELAY := 0.03
@@ -18,6 +19,7 @@ var _fixed := false
 var _flick := -1.0         # seconds since a flick began
 var _way := -1.0
 var _slant := 0.0
+var _up := 0.0             # seconds to stay up on a fixed stick
 
 
 func _init(one := false, fixed := false) -> void:
@@ -81,9 +83,15 @@ func _think_one(g: Game, p: Player, dt: float, want_jump: bool) -> void:
 		_at += Vector2(_slant, 1.0) * _way * 110.0 / 0.07 * dt
 		if _flick >= 0.07:
 			_flick = -1.0
-			_way = -_way
 			_gap = 0.12
+			if _fixed:
+				_up = 0.15
+			else:
+				_way = -_way
 	elif _fixed:
+		_up -= dt
+		if _up <= 0.0:
+			_at.y = move_toward(_at.y, t.centre.y, REACH * dt)
 		var to := t.centre.x + _want * (60.0 + _extra * 0.5)
 		_at.x = move_toward(_at.x, to, 1300.0 * dt)
 	else:

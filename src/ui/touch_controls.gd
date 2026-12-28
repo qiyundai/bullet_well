@@ -3,6 +3,7 @@ class_name TouchControls extends Control
 ## - Two thumbs: one leans to run, the other taps to jump, read by Thumb.
 ## - One thumb: it slides to run and flicks up or down to jump, also read by Thumb.
 ##   For both of these the stick follows the thumb, or stays in one place if the player prefers.
+##   One thumb holding a stick that stays put up keeps jumping.
 ## - Buttons: run on one side, jump on the other. Zones are far bigger than the art.
 
 const R := 66.0
@@ -230,7 +231,7 @@ func _draw_stick() -> void:
 	var idle := th.fingers.is_empty()
 	var off := Vector2.ZERO
 	var run := signf(th.run())
-	var flick := th.flicked if Time.get_ticks_usec() / 1e6 - th.flicked_at < 0.2 else 0.0
+	var flick := -1.0 if th.held_up() else th.flicked if Time.get_ticks_usec() / 1e6 - th.flicked_at < 0.2 else 0.0
 	if not idle:
 		off = (th.fingers.values().back().at - at).limit_length(STICK - 28.0)
 	elif highlight and th.one:

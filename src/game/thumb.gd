@@ -11,6 +11,7 @@ class_name Thumb extends RefCounted
 ## can wander anywhere and turning back always takes the same few millimetres.
 ##
 ## A fixed stick stays where it is drawn, and only where the thumb is beside its middle counts.
+## With one thumb, holding it up jumps again at every landing.
 
 ## The player sets how quickly it responds. Each of these is [relaxed, balanced, zero lag].
 const LEAN := [14.0, 8.0, 3.0]        # from rest, this far starts a run
@@ -24,6 +25,8 @@ const CREEP := 30.0          # units per second; a thumb slowly relaxing has not
 const DEAD := [20.0, 12.0, 5.0]       # this far from the middle starts a run; back inside half of it stops
 const PUSH := [80.0, 55.0, 20.0]      # one thumb: full speed from here, a walk closer in
 const WALK := 0.25                    # and this slow right beside the middle
+const UP := [60.0, 52.0, 40.0]        # one thumb: held this far above the middle keeps jumping, until back inside 0.6 of it...
+const UP_SLOPE := [0.7, 0.45]         # ...and steeper than this to begin, flatter than that to end: a slanted push only runs
 const NUDGE := 10.0          # a crooked flick from a standstill does not set off: only moving this far sideways does
 
 # One thumb. The middle is the original feel; towards zero lag the blob stops sooner after the thumb does.
@@ -82,9 +85,10 @@ func down(i: int, at: Vector2, now: float, jumps: bool) -> bool:
 		taps[i] = at
 		return true
 	fingers[i] = {"at": at, "when": now, "dir": 0.0, "far": at.x, "lo": at.x - tune(LEAN), "hi": at.x + tune(LEAN),
-		"slid": 0.0, "log": [[now, at, 0.0]], "way": 0.0, "from": at.y, "end": at.y, "moved": now, "hop": false, "jumped": 0.0, "jumped_at": -9.0, "pin": INF}
+		"slid": 0.0, "log": [[now, at, 0.0]], "way": 0.0, "from": at.y, "end": at.y, "moved": now, "hop": false, "jumped": 0.0, "jumped_at": -9.0, "pin": INF, "up": false}
 	if fixed:
 		_stick(fingers[i], Vector2.ZERO)
+		_push_up(fingers[i])
 	return false
 
 
@@ -106,6 +110,7 @@ func drag(i: int, at: Vector2, now: float, p: Player = null) -> bool:
 	f.when = now
 	if fixed:
 		_stick(f, d)
+		_push_up(f)
 	elif not one:
 		_lean(f, d.x, gap)
 	if not one:
@@ -126,6 +131,12 @@ func tick(p: Player, dt: float, now: float) -> void:
 			_settle(f, now)
 	if fingers.is_empty() and p.vel.y >= 0.0:
 		_held = false
+	if held_up() and p.floor_plat != null:
+		p.press_jump()
+		_held = true
+		var f: Dictionary = fingers.values().back()
+		f.jumped = -1.0
+		f.jumped_at = now
 	_let_go = _let_go and p.floor_plat == null and p.vel.y > 0.0
 	travel = move_toward(travel, 0.0, maxf(0.0, p.vel.x * signf(travel)) * dt)
 	_run = 0.0 if absf(travel) < tune(STILL) else clampf(travel / (tune(SETTLE) * p.top_speed()), -1.0, 1.0)
@@ -136,6 +147,11 @@ func run() -> float:
 	if one and not fixed:
 		return _run
 	return 0.0 if fingers.is_empty() else fingers.values().back().dir
+
+
+## The fixed stick of one thumb is pushed up.
+func held_up() -> bool:
+	return one and fixed and not fingers.is_empty() and fingers.values().back().up
 
 
 func held() -> bool:
@@ -177,6 +193,11 @@ func _stick(f: Dictionary, d: Vector2) -> void:
 		f.dir = 0.0
 	else:
 		f.dir = signf(x) * (clampf(remap(absf(x), dead, tune(PUSH), WALK, 1.0), WALK, 1.0) if one else 1.0)
+
+
+func _push_up(f: Dictionary) -> void:
+	var by: Vector2 = f.at - centre
+	f.up = -by.y >= tune(UP) * (0.6 if f.up else 1.0) and -by.y >= absf(by.x) * UP_SLOPE[1 if f.up else 0]
 
 
 func _slide(dx: float) -> void:
@@ -255,6 +276,9 @@ func _flick(f: Dictionary, d: Vector2, now: float, p: Player) -> bool:
 	var far := absf(at.y - from.y)
 	if far < tune(FLICK) or far < absf(at.x - from.x) * SLOPE:
 		return false
+	# Letting a pushed-up stick back to its middle is not a flick down: that has to come out below.
+	if fixed and at.y > from.y and from.y < centre.y - tune(DEAD) and at.y < centre.y + tune(FLICK):
+		return false
 	# What the first moments of a straight flick pushed sideways was not meant.
 	if far > absf(at.x - from.x) * STEEP:
 		travel -= f.slid - slid
@@ -264,6 +288,9 @@ func _flick(f: Dictionary, d: Vector2, now: float, p: Player) -> bool:
 	f.moved = now
 	var climbing := p != null and p.floor_plat == null and p.vel.y < 0.0
 	if f.way == -f.jumped and now - float(f.jumped_at) < (RISE if climbing else RETURN):
+		return false
+	# Nor is the rest of a slow push up a second jump.
+	if f.up and f.way < 0.0 and now - float(f.jumped_at) < RETURN:
 		return false
 	f.hop = far < tune(FULL)
 	f.jumped = f.way
@@ -277,7 +304,7 @@ func _flick(f: Dictionary, d: Vector2, now: float, p: Player) -> bool:
 
 ## The flick is over. A short one lets go of the jump early.
 func _settle(f: Dictionary, now: float) -> void:
-	if f.hop:
+	if f.hop and not f.up:
 		_held = false
 	f.hop = false
 	f.way = 0.0
