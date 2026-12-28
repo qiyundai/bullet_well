@@ -31,6 +31,14 @@ func _fill() -> void:
 	else:
 		var scheme := TouchControls.scheme()
 		_choice("Controls", ControlsScreen.NAMES[scheme], func() -> void: app.set_overlay(ControlsScreen.new(app, _fill)))
+		if scheme != "buttons":
+			_choice("Stick", ControlsScreen.stick_name(), func() -> void:
+				Save.set_setting("fixed_stick", not TouchControls.fixed())
+				_fill.call_deferred())
+		if scheme == "one" and TouchControls.fixed():
+			_choice("Stick side", "Left" if Save.setting("stick_left") else "Right", func() -> void:
+				Save.set_setting("stick_left", not Save.setting("stick_left"))
+				_fill.call_deferred())
 		if scheme != "one":
 			_choice("Run with", "%s thumb" % ControlsScreen.run_side(), func() -> void:
 				Save.set_setting("flip_controls", not Save.setting("flip_controls"))

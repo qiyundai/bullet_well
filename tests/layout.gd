@@ -103,6 +103,7 @@ func tour(state: String) -> void:
 		for c: String in ["one", "buttons", "two"]:
 			Save.data.settings.controls = c
 			Save.data.settings.flip_controls = c == "buttons"
+			Save.data.settings.fixed_stick = c == "one"
 			app.set_screen(SettingsScreen.new(app))
 			await look("settings %s %s" % [c, state])
 			app.set_overlay(ControlsScreen.new(app))
@@ -137,8 +138,10 @@ func in_run() -> void:
 		for c: String in ["one", "two"]:
 			Save.data.settings.controls = c
 			Save.data.tutorial_done = false
-			app.start_run()
-			await look("lesson " + c)
+			for fixed: bool in [true, false]:
+				Save.data.settings.fixed_stick = fixed
+				app.start_run()
+				await look("lesson %s %s" % [c, fixed])
 		Save.data.tutorial_done = true
 	app.start_run()
 	await look("hud banner")

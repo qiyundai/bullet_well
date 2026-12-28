@@ -56,20 +56,33 @@ func _draw() -> void:
 		var high := jump % 2 == 0
 		var k := smoothstep(0.0, 0.1, since) if jump >= 0 else 1.0
 		var at := Vector2(size.x * 0.5 + lerpf(-36.0, 36.0, along), y + lerpf(22.0, -22.0, k if high else 1.0 - k))
-		_lean_arrows(Vector2(size.x * 0.5, y), 72.0)
+		var mid := Vector2(size.x * 0.5, y)
+		if TouchControls.fixed():
+			mid.x += -26.0 if Save.setting("stick_left") else 26.0
+			_base(mid)
+			at = Vector2(mid.x + lean * 1.4, lerpf(y, at.y, 0.6 if since < 0.3 else 0.0))
+		_lean_arrows(mid, 42.0 if TouchControls.fixed() else 72.0)
 		for v: Vector2 in [Vector2.UP, Vector2.DOWN]:
-			_arrow(Vector2(size.x * 0.5, y) + v * 54.0, v, 1.0 if since < 0.3 and (v.y < 0.0) == high else 0.25)
+			_arrow(mid + v * (44.0 if TouchControls.fixed() else 54.0), v, 1.0 if since < 0.3 and (v.y < 0.0) == high else 0.25)
 		_thumb(at, 1.0)
 		return
 	var side := -1.0 if Save.setting("flip_controls") else 1.0
 	var run := Vector2(size.x * 0.5 - side * 38.0, y)
 	var tap := Vector2(size.x * 0.5 + side * 50.0, y)
+	if TouchControls.fixed():
+		_base(run)
+		lean *= 1.4
 	_lean_arrows(run, 38.0)
 	_thumb(run + Vector2(lean, 0), 1.0)
 	if since < 0.3:
 		draw_arc(tap, 20.0 + since * 40.0, 0, TAU, 32, Color(1, 1, 1, 1.0 - since * 3.0), 3.0, true)
 	_arrow(tap + Vector2(0, -42), Vector2.UP, 1.0 if since < 0.3 else 0.25)
 	_thumb(tap, 0.85 if since < 0.2 else 1.0)
+
+
+func _base(at: Vector2) -> void:
+	draw_circle(at, 30.0, Color(0, 0, 0, 0.35), true, -1.0, true)
+	draw_arc(at, 29.0, 0, TAU, 40, Color(1, 1, 1, 0.6), 2.5, true)
 
 
 func _lean_arrows(at: Vector2, off: float) -> void:
