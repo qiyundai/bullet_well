@@ -2,7 +2,7 @@ class_name ControlsDemo extends Control
 ## A little phone that plays a control scheme: the blob does what the thumbs do.
 
 const LOOP := 4.8
-const JUMPS := [0.5, 1.7, 2.9, 4.1]     # seconds; in the one-thumb scheme these go up, down, up, down
+const JUMPS := [0.5, 1.7, 2.9, 4.1]     # seconds; in the one-thumb scheme these go up, down, up, down, or all up on a fixed stick
 const AIR := 0.62
 
 var one := false
@@ -53,7 +53,7 @@ func _draw() -> void:
 	var lean := lerpf(-_way(), _way(), smoothstep(0.0, 0.14, fmod(_t, half))) * 9.0
 	if one:
 		# Each flick leaves the thumb at the other end; it never has to come back first.
-		var high := jump % 2 == 0
+		var high := jump % 2 == 0 or TouchControls.fixed()
 		var k := smoothstep(0.0, 0.1, since) if jump >= 0 else 1.0
 		var at := Vector2(size.x * 0.5 + lerpf(-36.0, 36.0, along), y + lerpf(22.0, -22.0, k if high else 1.0 - k))
 		var mid := Vector2(size.x * 0.5, y)

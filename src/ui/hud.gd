@@ -324,7 +324,7 @@ func _tutorial() -> void:
 	var texts := ["Use the arrows to run.\nHold jump to go higher.", "The gun fires by itself and trails behind you.\nRun right and it points left.",
 		"Your own bullets bounce back.\nGrey is safe. Colour hurts!", ""]
 	if TouchControls.scheme() == "one":
-		texts[0] = "%s to run.\nFlick up or down to jump." % ("Push the stick" if TouchControls.fixed() else "Slide a thumb")
+		texts[0] = "Push the stick to run.\nPush up to jump.\nHold it up to keep jumping." if TouchControls.fixed() else "Slide a thumb to run.\nFlick up or down to jump."
 	elif _touch.thumb():
 		var sides := ["Right", "Left"] if Save.setting("flip_controls") else ["Left", "Right"]
 		texts[0] = ("%s thumb: push to run.\n%s thumb: tap to jump." if TouchControls.fixed() else "%s thumb: lean to run.\n%s thumb: tap to jump.") % sides

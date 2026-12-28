@@ -16,7 +16,7 @@ Phone: the first launch asks which controls to use, and Settings can change them
 - One thumb: it slides to run, as far as the blob should go, and flicks up or down to jump; a short flick is a hop.
 - On-screen buttons.
 
-In both thumb modes the stick follows the thumb, or stays in one place ("Stick" in Settings and the chooser): then where the thumb is beside its middle decides the run.
+In both thumb modes the stick follows the thumb, or stays in one place ("Stick" in Settings and the chooser): then where the thumb is beside its middle decides the run, and with one thumb, holding it up keeps jumping.
 
 Both thumb modes have their own "Thumb response" dial in the pause screen and Settings, from relaxed to zero lag.
 

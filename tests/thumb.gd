@@ -6,7 +6,9 @@ var t: Thumb
 var game: Game
 var at := Vector2.ZERO
 var clock := 0.0
-var jumps := 0
+var jumps := 0        # asked for by a movement
+var takeoffs := 0     # really left the ground
+var air := 0          # jumps made in the air
 
 func ok(c: bool, what: String) -> void:
 	print(("  ok   " if c else "  FAIL ") + what)
@@ -25,6 +27,8 @@ func rest(one := false, fixed := false) -> void:
 			p.position.y -= 5000.0      # only the ground, so every jump is the same
 	t = Thumb.new(one, fixed)
 	jumps = 0
+	takeoffs = 0
+	air = 0
 	game.thumb = t
 	at = Vector2(200, 1000)
 	t.centre = at
@@ -52,7 +56,12 @@ func step() -> void:
 	t.tick(game.player, 1.0 / hz, clock)
 	game.input_x = t.run()
 	game.jump_held = t.held()
-	game.player.tick(1.0 / hz)
+	var p := game.player
+	var stood := p.floor_plat != null
+	var spare := p.air_jumps
+	p.tick(1.0 / hz)
+	takeoffs += 1 if stood and p.floor_plat == null and p.vel.y < 0.0 else 0
+	air += 1 if not stood and p.air_jumps < spare else 0
 
 func rise(hold: float) -> float:
 	var y0 := game.player.position.y
@@ -396,9 +405,12 @@ func fixed_one() -> void:
 		ok(slowed == 0, at_dial + "a flick does not break a run (%d did)" % slowed)
 		rest(true, true)
 		for i in 6:
-			move(Vector2(0, -100.0 if i % 2 == 0 else 100.0), 0.07, 0.4)
+			var by := Vector2(0, -100.0 if i % 2 == 0 else 100.0)
+			move(by, 0.07, 0.4)
+			move(-by, 0.14, 0.4)
 			fly(1.1)
-		ok(jumps == 6, at_dial + "up and down in turn is six jumps (%d)" % jumps)
+		ok(jumps == 6 and takeoffs == 6, at_dial + "up and down in turn, back to the middle each time, is six jumps (%d)" % takeoffs)
+		hold_up(at_dial)
 	Save.data.settings.one_response = 0.5
 	rest(true, true)
 	move(Vector2(0, -120).rotated(0.3), 0.07)
@@ -412,3 +424,49 @@ func fixed_one() -> void:
 	ok(jumps == 1 and t.run() > 0.9, "a diagonal flick jumps sideways")
 	t.up(0)
 	ok(t.run() == 0.0, "lifting stops")
+
+
+## One thumb holding the fixed stick up: a jump at every landing, and never one in the air.
+func hold_up(at_dial: String) -> void:
+	for secs: float in [0.07, 0.5]:
+		for x: float in [0.0, 90.0, -90.0]:
+			rest(true, true)
+			game.player.air_jumps = 1
+			move(Vector2(x, -100), secs, 0.4)
+			move(Vector2.ZERO, 5.0, 0.8)
+			var n := takeoffs
+			ok(n >= 4 and air == 0 and (x == 0.0 or t.run() * signf(x) > 0.9),
+				at_dial + "held up %s for %.1f s: %d jumps, none in the air (%d)" % ["and sideways" if x != 0.0 else "straight", secs + 5.0, n, air])
+			# However it comes back, it stops there.
+			for back: float in [0.05, 0.12, 0.3]:
+				rest(true, true)
+				move(Vector2(x, -100), secs, 0.4)
+				move(Vector2.ZERO, 1.7, 0.8)
+				n = takeoffs
+				jumps = 0
+				move(Vector2(-x, 100), back, 0.4)
+				var late := takeoffs - n
+				move(Vector2.ZERO, 1.5, 0.8)
+				if jumps > 0 or takeoffs - n - late > 0 or t.held_up():
+					ok(false, at_dial + "coming back in %.2f s from %.0f still jumped (%d, %d)" % [back, x, jumps, takeoffs - n - late])
+	rest(true, true)
+	var ground := game.player.position.y
+	move(Vector2(0, -100), 0.07)
+	var high := ground - game.player.position.y + fly(0.9)
+	while takeoffs < 2 and clock < 3.0:
+		fly(1.0 / hz)
+	var again := ground - game.player.position.y + fly(0.9)
+	ok(absf(high - again) < 12.0, at_dial + "the repeats are full jumps too (%.0f, %.0f)" % [high, again])
+	t.up(0)
+	fly(1.2)
+	var done := takeoffs
+	fly(1.5)
+	ok(takeoffs == done and game.player.floor_plat != null, at_dial + "lifting ends it")
+	rest(true, true)
+	move(Vector2(0, -t.tune(Thumb.UP) * 0.5), 0.5, 0.4)
+	fly(1.0)
+	ok(takeoffs == 0, at_dial + "a thumb resting a little high does not jump")
+	rest(true)
+	move(Vector2(0, -120), 0.07)
+	fly(3.0)
+	ok(takeoffs == 1, at_dial + "a stick that follows the thumb still jumps once per flick (%d)" % takeoffs)
