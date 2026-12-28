@@ -59,6 +59,8 @@ func _init(a: App) -> void:
 	goal.add_child(_actions)
 	Iap.changed.connect(_refresh_actions)
 	_refresh_actions()
+	if Iap.available():
+		Counts.add("shop:view")
 
 
 func _refresh_actions() -> void:

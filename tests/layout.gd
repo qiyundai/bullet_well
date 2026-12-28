@@ -114,6 +114,9 @@ func tour(state: String) -> void:
 		await look("controls first %s" % state)
 		app.set_overlay(null)
 		Save.data.settings.controls = "two"
+	app.set_overlay(ShareScreen.new(app))
+	await look("share question %s" % state)
+	app.set_overlay(null)
 	# Every mission text, finished and unfinished.
 	var keep: Array = Save.data.missions.duplicate(true)
 	var m := MissionScreen.new(app)

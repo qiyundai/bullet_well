@@ -1,6 +1,6 @@
 # Releasing Bullet Well
 
-Run `python tools/preflight.py` at any time. It lists what is still a placeholder.
+Start with the open items in [COMPLIANCE.md](COMPLIANCE.md). Run `python tools/preflight.py` at any time. It lists what is still a placeholder.
 
 ## 1. Decide once
 - **App ID**: `com.quietatlas.bulletwell` is a suggestion. It can never change after the first upload. Set it in `export_presets.cfg` (two Android presets and iOS).
@@ -15,7 +15,9 @@ Keep the base app free. Create the permanent, non-consumable product `daily_well
 Daily Well uses a shared UTC date. Sundays are free with optional guest rankings across all editions. Weekday mobile play requires the lifetime entitlement. The [Sunday Worker](../leaderboard/README.md) has its own D1 database and rejects weekday requests. Keep preview keys out of builds. Verify platform identity, purchase status and score evidence server-side before enabling paid weekday rankings.
 
 ## 4. Privacy and support
-Host a reviewed version of [PRIVACY.md](PRIVACY.md) and set `PRIVACY_URL` and `SUPPORT_EMAIL` in `release_config.gd`. Check the final packages for tracking permissions and advertising libraries. Review both stores’ privacy forms for the actual shipped features and SDKs.
+Host a reviewed version of [PRIVACY.md](PRIVACY.md) and set `PRIVACY_URL` and `SUPPORT_EMAIL` in `release_config.gd`. Check the final packages for tracking permissions and advertising libraries. Answers for both stores’ privacy forms are in [COMPLIANCE.md](COMPLIANCE.md). Recheck them if features or SDKs change.
+
+Publish the [play-count Worker](../leaderboard/README.md#play-counts) before the first release build. Only release builds send counts.
 
 ## 5. Android build
 Create your upload key once, and back it up somewhere safe:

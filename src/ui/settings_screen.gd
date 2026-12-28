@@ -26,6 +26,7 @@ func _fill() -> void:
 		_toggle("Fullscreen", "fullscreen")
 	_toggle("Controller vibration" if Device.pc else "Vibration", "haptics")
 	_toggle("Screen shake", "shake")
+	_toggle("Share play counts", "share_counts")
 	if Device.pc:
 		_controls()
 	else:
@@ -124,6 +125,8 @@ func _toggle(title: String, key: String) -> void:
 		Save.set_setting(key, not Save.setting(key))
 		if key == "fullscreen":
 			app.apply_fullscreen()
+		elif key == "share_counts":
+			Counts.share(Save.setting(key))
 		_fill.call_deferred(), "", 24)
 	b.custom_minimum_size = Vector2(130, 66)
 	b.size_flags_vertical = Control.SIZE_SHRINK_CENTER

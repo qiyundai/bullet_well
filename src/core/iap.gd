@@ -95,6 +95,7 @@ func buy() -> void:
 	if not available():
 		return
 	_buying = true
+	Counts.add("shop:buy")
 	_set_busy(true)
 	var platforms := Types.RequestPurchasePropsByPlatforms.new()
 	platforms.apple = Types.RequestPurchaseIosProps.new()
@@ -126,6 +127,8 @@ func _sync(announce: bool) -> void:
 	for p: Variant in result.get("purchases", []):
 		if p.product_id in ENTITLEMENTS and p.purchase_state == Types.PurchaseState.PURCHASED:
 			owned = true
+			if announce and not Save.data.daily_well_owned:
+				Counts.add("shop:restored")
 			_set_owned(true)
 			if not (p is Types.PurchaseAndroid and p.is_acknowledged_android == true):
 				await _store.finish_transaction(p, false)
@@ -140,6 +143,8 @@ func _on_purchase(p: Dictionary) -> void:
 		return
 	match p.get("purchaseState", ""):
 		"purchased":
+			if not Save.data.daily_well_owned:
+				Counts.add("shop:bought")
 			_set_owned(true)
 			await _store.finish_transaction_dict(p, false)
 			message.emit("Daily Well unlocked!")

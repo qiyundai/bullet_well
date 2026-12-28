@@ -1,0 +1,15 @@
+{
+  "name": "bullet-well-counts",
+  "main": "worker.js",
+  "compatibility_date": "2026-10-08",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [{ "pattern": "counts.quietatlas.io", "custom_domain": true }],
+  "observability": { "enabled": false },
+  "triggers": { "crons": ["30 0 * * *"] },
+  "durable_objects": { "bindings": [{ "name": "TOTALS", "class_name": "PlayCounts" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["PlayCounts"] }],
+  "ratelimits": [
+    { "name": "POST_LIMIT", "namespace_id": "862472", "simple": { "limit": 30, "period": 60 } }
+  ]
+}
