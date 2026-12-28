@@ -1,8 +1,14 @@
 extends Node
 
+signal sent(standings: Dictionary)
+signal _finished
+
 const LOCAL_URL := "http://127.0.0.1:8787/v1"
 const PREVIEW_URL := "https://bullet-well-daily-preview.pianoquin4126.workers.dev/v1"
 const SUNDAY_URL := "https://bullet-well-sunday.pianoquin4126.workers.dev/v1"
+const TRY_LATER := ["offline", "rate_limited"]
+
+var _sending := false
 
 
 func endpoint() -> String:
@@ -31,10 +37,37 @@ func enter(wide: bool) -> Dictionary:
 	return await _request("/boards/" + board(wide) + "/runs", HTTPClient.METHOD_POST)
 
 
+## Remembers a finished score until the server answers for it. The caller saves the profile.
+func keep(run_id: String, score: int) -> void:
+	Save.data.unsent.append({"run_id": run_id, "score": score})
+
+
 func submit(run_id: String, score: int) -> Dictionary:
-	if not enabled():
-		return {"error": "expired"}
-	return await _request("/runs/" + run_id, HTTPClient.METHOD_PUT, JSON.stringify({"score": score}))
+	var result := {"error": "expired"}
+	if enabled():
+		result = await _request("/runs/" + run_id, HTTPClient.METHOD_PUT, JSON.stringify({"score": score}))
+	if not result.get("error") in TRY_LATER:
+		Save.data.unsent = Save.data.unsent.filter(func(r: Dictionary) -> bool: return r.run_id != run_id)
+		Save.flush()
+	return result
+
+
+## Sends scores left over from a lost connection. Repeats are safe: the server keeps one score per run.
+func send_unsent() -> Dictionary:
+	if _sending:
+		await _finished
+		return {}
+	_sending = true
+	var result := {}
+	for run: Dictionary in Save.data.unsent.duplicate():
+		result = await submit(run.run_id, int(run.score))
+		if result.get("error") in TRY_LATER:
+			break
+		if result.get("personal") is Dictionary:
+			sent.emit(result)
+	_sending = false
+	_finished.emit()
+	return result
 
 
 func _request(path: String, method: int, body := "") -> Dictionary:

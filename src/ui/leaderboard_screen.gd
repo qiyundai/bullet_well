@@ -42,7 +42,9 @@ func _load_scores() -> void:
 	_status.text = "Loading scores…"
 	for child in _rows.get_children():
 		child.queue_free()
-	var data := await Leaderboard.standings(_wide)
+	var data := await Leaderboard.send_unsent()
+	if not data.get("error") in Leaderboard.TRY_LATER:
+		data = await Leaderboard.standings(_wide)
 	if is_queued_for_deletion():
 		return
 	_refresh.disabled = false

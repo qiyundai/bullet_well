@@ -30,7 +30,7 @@ func _notification(what: int) -> void:
 
 static func defaults() -> Dictionary:
 	return {
-		"version": VERSION, "coins": 0, "xp": 0, "level": 1, "daily_well_owned": false, "preview_guest": "",
+		"version": VERSION, "coins": 0, "xp": 0, "level": 1, "daily_well_owned": false, "preview_guest": "", "unsent": [],
 		"owned": {"character": ["pip"], "gun": ["blaster"], "hat": ["none"], "trail": ["none"]},
 		"equipped": {"character": "pip", "gun": "blaster", "hat": "none", "trail": "none"},
 		"seen": [], "upgrades": {}, "achievements": [],
@@ -91,6 +91,8 @@ func _sanitize() -> void:
 			data.equipped[kind] = ids[0]
 	for u: Dictionary in DB.UPGRADES:
 		data.upgrades[u.id] = clampi(int(data.upgrades.get(u.id, 0)), 0, DB.upgrade_max(u))
+	data.unsent = data.unsent.filter(func(r: Variant) -> bool:
+		return r is Dictionary and r.get("run_id") is String and (r.get("score") is float or r.get("score") is int))
 	data.missions = data.missions.filter(func(m: Variant) -> bool:
 		return m is Dictionary and m.has_all(["id", "goal", "progress", "coins"]) and DB.MISSIONS.any(func(d: Dictionary) -> bool: return d.id == m.id))
 	while data.missions.size() < 3:

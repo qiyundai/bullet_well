@@ -103,8 +103,8 @@ func _post(run_id: String, score: int, status: Label, button: Button) -> void:
 	if is_queued_for_deletion():
 		return
 	button.disabled = false
-	if result.get("error") in ["offline", "rate_limited"]:
-		status.text = "Retry in a minute" if result.error == "rate_limited" else "Score not sent"
+	if result.get("error") in Leaderboard.TRY_LATER:
+		status.text = "Score saved. Retry in a minute." if result.error == "rate_limited" else "Score saved. It sends when you’re online."
 		Kit.set_text(button, "Retry")
 		if button.pressed.is_connected(app.show_leaderboard):
 			button.pressed.disconnect(app.show_leaderboard)

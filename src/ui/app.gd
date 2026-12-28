@@ -31,6 +31,14 @@ func _ready() -> void:
 	Save.achievement.connect(func(a: Dictionary) -> void: toast("ui/trophy", a.name, "+%d coins" % int(a.coins)))
 	Iap.message.connect(func(t: String) -> void: toast("ui/bag", t, ""))
 	Iap.well_day_changed.connect(_refresh_well)
+	Leaderboard.sent.connect(func(s: Dictionary) -> void: toast("ui/trophy", "Ranked score sent", "Rank #%d" % int(s.personal.rank)))
+	var resend := Timer.new()
+	resend.wait_time = 30.0
+	resend.autostart = true
+	resend.timeout.connect(func() -> void:
+		if game == null:
+			Leaderboard.send_unsent())
+	add_child(resend)
 	_live = scene_file_path != ""
 	if Device.demo:
 		get_window().title = "Bullet Well Demo"
@@ -224,6 +232,7 @@ func show_menu() -> void:
 	set_overlay(null)
 	Sfx.music("brick")
 	set_screen(MenuScreen.new(self))
+	Leaderboard.send_unsent()
 
 
 func _refresh_well() -> void:
@@ -302,6 +311,8 @@ func finish_run() -> void:
 	if not game.challenge.is_empty() and not game.ranked():
 		won = Save.finish_challenge(run.score, game.challenge.day)
 	Save.data.tutorial_done = Save.data.tutorial_done or run.score >= 10
+	if game.ranked():
+		Leaderboard.keep(game.challenge.run_id, run.score)
 	var outcome := Save.commit_run(run)
 	set_overlay(ResultScreen.new(self, run, outcome, won))
 
