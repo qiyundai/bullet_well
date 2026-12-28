@@ -13,6 +13,7 @@ var price := ""
 var busy := false
 var _store: Node
 var _connected := false
+var _buying := false
 var _last_day := -1
 var _next_check := 0
 
@@ -63,15 +64,23 @@ func start() -> void:
 		_connected = await _store.init_connection()
 	if _connected:
 		await _sync(false)
-		if not Save.data.daily_well_owned:
+		# The price lookup goes online and holds up the game on Android, so one answer is kept.
+		if not Save.data.daily_well_owned and price == "":
 			var req := Types.ProductRequest.new()
 			req.skus.assign([PRODUCT])
 			req.type = Types.ProductQueryType.IN_APP
-			price = ""
 			for p: Variant in await _store.fetch_products(req):
 				if p.id == PRODUCT:
 					price = p.display_price
 	_set_busy(false)
+
+
+func retry() -> void:
+	if busy:
+		return
+	await start()
+	if not Save.data.daily_well_owned and price == "":
+		message.emit("Store unavailable. Try again.")
 
 
 func available() -> bool:
@@ -85,6 +94,7 @@ func can_restore() -> bool:
 func buy() -> void:
 	if not available():
 		return
+	_buying = true
 	_set_busy(true)
 	var platforms := Types.RequestPurchasePropsByPlatforms.new()
 	platforms.apple = Types.RequestPurchaseIosProps.new()
@@ -101,6 +111,8 @@ func restore() -> void:
 	var result: Variant = await _store.restore_purchases()
 	if result.success:
 		await _sync(true)
+	elif not "cancel" in str(result.get("code")).to_lower():
+		message.emit("Couldn’t check purchases. Try again.")
 	_set_busy(false)
 
 
@@ -135,18 +147,27 @@ func _on_purchase(p: Dictionary) -> void:
 			message.emit("Purchase pending approval")
 		_:
 			message.emit("Purchase didn’t go through")
+	_buying = false
 	_set_busy(false)
 
 
+## The store also reports failed background checks here. Only a purchase the player started gets an answer.
 func _on_error(e: Dictionary) -> void:
+	if not _buying:
+		return
+	_buying = false
 	_set_busy(false)
-	if not "cancel" in String(e.get("code", "")).to_lower():
-		message.emit("Store unavailable. Try again.")
+	var code := str(e.get("code")).to_lower()
+	if "deferred" in code:
+		message.emit("Purchase pending approval")
+	elif not "cancel" in code:
+		message.emit("Purchase didn’t go through")
 
 
 func _on_disconnected() -> void:
 	_connected = false
 	price = ""
+	_buying = false
 	_set_busy(false)
 
 

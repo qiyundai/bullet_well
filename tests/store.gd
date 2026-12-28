@@ -12,6 +12,8 @@ var purchases: Array = []
 var read_success := true
 var online := true
 var restores := 0
+var fetches := 0
+var reads := 0
 
 
 func is_stub_mode() -> bool:
@@ -19,11 +21,14 @@ func is_stub_mode() -> bool:
 
 
 func init_connection() -> bool:
+	if not online:
+		purchase_error.emit({"code": "billing-unavailable", "method": "initConnection"})
 	return online
 
 
 func fetch_products(req: Variant) -> Array:
 	products = req.skus
+	fetches += 1
 	return [{"id": Iap.PRODUCT, "display_price": display_price}]
 
 
@@ -33,10 +38,13 @@ func request_purchase(props: Variant) -> void:
 
 func restore_purchases() -> Dictionary:
 	restores += 1
+	if not online:
+		purchase_error.emit({"code": "service-error", "method": "restorePurchases"})
 	return {"success": online}
 
 
 func get_available_purchases_result() -> Dictionary:
+	reads += 1
 	return {"success": read_success, "purchases": purchases}
 
 

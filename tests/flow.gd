@@ -49,6 +49,37 @@ func kill_player() -> void:
 	p.self_revives = 0
 	p.hurt(Vector2.LEFT, "bullet")
 
+## The studio logo covers the app, swallows presses and leaves by itself.
+func intro() -> void:
+	app.set_overlay(null)
+	app.set_screen(null)
+	app.play_intro()
+	var logo: StudioIntro = app.get_child(-1)
+	await wait(0.9)
+	ok(app._screen == null and logo._logo.modulate.a == 1.0 and logo._paper.modulate.a == 1.0, "the studio logo comes before the menu")
+	var got := [0]
+	var spy := Spy.new()
+	spy.got = got
+	add_child(spy)
+	var key := InputEventKey.new()
+	key.keycode = KEY_ENTER
+	key.pressed = true
+	Input.parse_input_event(key)
+	touch(0, Vector2(200, 400), true)
+	touch(0, Vector2(200, 400), false)
+	await wait(0.1)
+	ok(got[0] == 0 and app.game == null, "presses do not get past it")
+	spy.free()
+	await wait(1.4)
+	ok(not is_instance_valid(logo) and app._screen is MenuScreen and app._overlay is ControlsScreen, "then it opens the menu by itself")
+
+
+class Spy extends Node:
+	var got: Array
+	func _unhandled_input(_e: InputEvent) -> void:
+		got[0] += 1
+
+
 func _ready() -> void:
 	Device.pc = false      # these cover the phone edition
 	Save.save_path = "user://test_flow.json"
@@ -60,6 +91,7 @@ func _ready() -> void:
 	add_child(app)
 	await wait(0.2)
 	ok(app._screen is MenuScreen, "opens on menu")
+	await intro()
 	# First launch asks for a control scheme
 	ok(app._overlay is ControlsScreen, "first launch asks for controls")
 	app._go_back()
@@ -241,7 +273,14 @@ func _ready() -> void:
 	var store := preload("res://tests/store.gd").new()
 	add_child(store)
 	Iap._store = store
+	Save.well_clock = func() -> int: return Time.get_unix_time_from_datetime_string("2026-12-27T12:00:00")
+	Iap.refresh_day()
 	await Iap.start()
+	ok(press("Unlock every day  $2.99") and store.requests.size() == 1 and not press("Unlock every day  $2.99"), "free Sunday also sells the unlock, one checkout at a time")
+	store.purchase_error.emit({"code": "user-cancelled"})
+	store.requests.clear()
+	Save.well_clock = func() -> int: return Time.get_unix_time_from_datetime_string("2026-12-28T00:00:00")
+	Iap.refresh_day()
 	ok(press("Unlock  $2.99") and store.requests.size() == 1, "localized price opens checkout")
 	store.purchase_updated.emit({"productId": Iap.PRODUCT, "purchaseState": "purchased"})
 	Save.data.owned.character.append("stitch")

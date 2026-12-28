@@ -46,10 +46,23 @@ func _ready() -> void:
 			if not on and Device.using_pad and id == Device.pad_id:
 				pause())
 	get_viewport().size_changed.connect(_on_resize)
+	if _live and DisplayServer.get_name() != "headless":
+		play_intro()
+	else:
+		_open()
+	Iap.start.call_deferred()
+
+
+func play_intro() -> void:
+	var intro := StudioIntro.new()
+	intro.leaving.connect(_open)
+	add_child(intro)
+
+
+func _open() -> void:
 	show_menu()
 	if _live and not Device.pc and Save.setting("controls") == "":
 		set_overlay(ControlsScreen.new(self))
-	Iap.start.call_deferred()
 
 
 func _notification(what: int) -> void:

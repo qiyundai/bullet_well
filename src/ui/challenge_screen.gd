@@ -69,6 +69,10 @@ func _refresh_actions() -> void:
 		_actions.add_child(play)
 		if Leaderboard.enabled():
 			_actions.add_child(Kit.button("Global scores", "blue", app.show_leaderboard, "ui/trophy", 28))
+		if Iap.store_required and not Save.data.daily_well_owned and Iap.price != "":
+			var unlock := Kit.button("Unlock every day  %s" % Iap.price, "purple", Iap.buy, "ui/lock", 28)
+			unlock.disabled = Iap.busy
+			_actions.add_child(unlock)
 		first = play
 		return
 	_actions.add_child(Kit.centered(Kit.label("Free Sundays (UTC)  /  Unlock every day", 22, Kit.CREAM, false, true)))
@@ -79,7 +83,7 @@ func _refresh_actions() -> void:
 	elif Iap.available():
 		first = Kit.button("Unlock  %s" % Iap.price, "yellow", Iap.buy, "ui/lock", 32)
 	else:
-		first = Kit.button("Retry store", "blue", Iap.start, "ui/retry", 28)
+		first = Kit.button("Retry store", "blue", Iap.retry, "ui/retry", 28)
 	_actions.add_child(first)
 	if Iap.can_restore():
 		_actions.add_child(Kit.button("Restore purchase", "dark", Iap.restore, "", 24))

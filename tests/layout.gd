@@ -95,7 +95,7 @@ func tour(state: String) -> void:
 			c._show_detail()
 			await look("collection detail %s %s" % [i.id, state], 0.0)
 	for s: Array in [["upgrades", func() -> Screen: return UpgradeScreen.new(app)], ["trophies", func() -> Screen: return TrophyScreen.new(app)],
-			["gifts", func() -> Screen: return GiftScreen.new(app)], ["daily", func() -> Screen: return ChallengeScreen.new(app)],
+			["gifts", func() -> Screen: return GiftScreen.new(app)], ["daily", func() -> Screen: return daily("2026-12-28T12:00:00")], ["daily sunday", func() -> Screen: return daily("2026-12-27T12:00:00")],
 			["settings", func() -> Screen: return SettingsScreen.new(app)]]:
 		app.set_screen(s[1].call())
 		await look(s[0] + " " + state)
@@ -216,6 +216,11 @@ func text_box(l: Label) -> Rect2:
 		box = r if none else box.merge(r)
 		none = false
 	return box
+
+
+func daily(date: String) -> Screen:
+	Save.well_clock = func() -> int: return Time.get_unix_time_from_datetime_string(date)
+	return ChallengeScreen.new(app)
 
 
 func look(where: String, settle := 0.35) -> void:
