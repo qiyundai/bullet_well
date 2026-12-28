@@ -9,6 +9,8 @@ class_name Thumb extends RefCounted
 ##
 ## A lean is measured from the furthest point the thumb has reached, not from where it landed. So the thumb
 ## can wander anywhere and turning back always takes the same few millimetres.
+##
+## A fixed stick stays where it is drawn, and only where the thumb is beside its middle counts.
 
 ## The player sets how quickly it responds. Each of these is [relaxed, balanced, zero lag].
 const LEAN := [14.0, 8.0, 3.0]        # from rest, this far starts a run
@@ -17,6 +19,12 @@ const TURN := [18.0, 10.0, 3.0]       # ...and this much further runs the other 
 const SNAP := [4000.0, 600.0, 0.0]    # units per second; coming back faster than this skips the stop and turns at once
 const DELAY := [1.0, 0.6, 0.0]        # how long the blob takes to change speed, compared with keys
 const CREEP := 30.0          # units per second; a thumb slowly relaxing has not let go
+
+# Fixed stick.
+const DEAD := [20.0, 12.0, 5.0]       # this far from the middle starts a run; back inside half of it stops
+const PUSH := [80.0, 55.0, 20.0]      # one thumb: full speed from here, a walk closer in
+const WALK := 0.25                    # and this slow right beside the middle
+const NUDGE := 10.0          # a crooked flick from a standstill does not set off: only moving this far sideways does
 
 # One thumb. The middle is the original feel; towards zero lag the blob stops sooner after the thumb does.
 const REACH := [1.2, 1.7, 2.4]        # how far the blob goes for each unit the thumb slides
@@ -39,6 +47,8 @@ const RETURN := 0.25         # straight after a flick, the opposite one is just 
 const RISE := 0.6            # ...and so it is while that jump still climbs, but not on a later bounce
 
 var one := false
+var fixed := false
+var centre := Vector2.ZERO    # middle of the fixed stick
 var travel := 0.0            # one thumb: how far the blob still has to go
 var fingers := {}            # running thumb: index -> state
 var taps := {}               # jumping thumb: index -> position
@@ -51,8 +61,9 @@ var _held := false           # one thumb: stands in for a jump button that is do
 var _let_go := false         # a flick while falling drops a glide
 
 
-func _init(one_thumb := false) -> void:
+func _init(one_thumb := false, fixed_stick := false) -> void:
 	one = one_thumb
+	fixed = fixed_stick
 
 
 func clear() -> void:
@@ -71,7 +82,9 @@ func down(i: int, at: Vector2, now: float, jumps: bool) -> bool:
 		taps[i] = at
 		return true
 	fingers[i] = {"at": at, "when": now, "dir": 0.0, "far": at.x, "lo": at.x - tune(LEAN), "hi": at.x + tune(LEAN),
-		"slid": 0.0, "log": [[now, at, 0.0]], "way": 0.0, "from": at.y, "end": at.y, "moved": now, "hop": false, "jumped": 0.0, "jumped_at": -9.0}
+		"slid": 0.0, "log": [[now, at, 0.0]], "way": 0.0, "from": at.y, "end": at.y, "moved": now, "hop": false, "jumped": 0.0, "jumped_at": -9.0, "pin": INF}
+	if fixed:
+		_stick(fingers[i], Vector2.ZERO)
 	return false
 
 
@@ -91,11 +104,14 @@ func drag(i: int, at: Vector2, now: float, p: Player = null) -> bool:
 	var gap := maxf(now - float(f.when), 0.001)
 	f.at = at
 	f.when = now
-	if not one:
+	if fixed:
+		_stick(f, d)
+	elif not one:
 		_lean(f, d.x, gap)
+	if not one:
 		return false
 	# Tiny movements always count, or a trembling thumb would slowly drift.
-	if d.length() < 3.0 or absf(d.y) < absf(d.x) * (STEEP if f.way == 0.0 else STEEP_FLICK):
+	if not fixed and (d.length() < 3.0 or absf(d.y) < absf(d.x) * (STEEP if f.way == 0.0 else STEEP_FLICK)):
 		f.slid += d.x * tune(REACH)
 		_slide(d.x * tune(REACH))
 	return _flick(f, d, now, p)
@@ -115,9 +131,9 @@ func tick(p: Player, dt: float, now: float) -> void:
 	_run = 0.0 if absf(travel) < tune(STILL) else clampf(travel / (tune(SETTLE) * p.top_speed()), -1.0, 1.0)
 
 
-## Run input, -1 to 1. With two thumbs the newest finger on the running side wins.
+## Run input, -1 to 1. Unless the thumb slides, the newest finger that runs wins.
 func run() -> float:
-	if one:
+	if one and not fixed:
 		return _run
 	return 0.0 if fingers.is_empty() else fingers.values().back().dir
 
@@ -132,12 +148,35 @@ static func response_key(one_thumb: bool) -> String:
 
 ## How long the blob takes to change speed, compared with keys.
 func delay() -> float:
-	return tune(SLIDE_DELAY if one else DELAY)
+	return tune(SLIDE_DELAY if one and not fixed else DELAY)
 
 
 func tune(v: Array) -> float:
 	var r: float = Save.setting(response_key(one)) * 2.0
 	return lerpf(v[0], v[1], r) if r < 1.0 else lerpf(v[1], v[2], r - 1.0)
+
+
+## Two thumbs run at full speed or not at all, like keys. One thumb can also walk.
+func _stick(f: Dictionary, d: Vector2) -> void:
+	var x: float = f.at.x - centre.x
+	if one and f.way != 0.0 and absf(d.y) >= absf(d.x) * STEEP_FLICK or \
+			one and f.dir == 0.0 and d.length() >= 3.0 and absf(d.y) >= absf(d.x) * STEEP:
+		f.pin = f.at.x
+		return
+	var dead := tune(DEAD)
+	if is_finite(f.pin):
+		var by: float = f.at.x - f.pin
+		if absf(by) < NUDGE:
+			return
+		# Coming back from where the flick drifted to is not a push to that side either.
+		if f.dir == 0.0 and by * x < 0.0 and absf(x) > dead:
+			f.pin = f.at.x - signf(by) * NUDGE * 0.99
+			return
+		f.pin = INF
+	if absf(x) < dead * (0.5 if x * f.dir > 0.0 else 1.0):
+		f.dir = 0.0
+	else:
+		f.dir = signf(x) * (clampf(remap(absf(x), dead, tune(PUSH), WALK, 1.0), WALK, 1.0) if one else 1.0)
 
 
 func _slide(dx: float) -> void:
@@ -243,3 +282,7 @@ func _settle(f: Dictionary, now: float) -> void:
 	f.hop = false
 	f.way = 0.0
 	f.log = [[now, f.at, f.slid]]
+	# A run carried through a flick goes by where the thumb ended up.
+	if fixed and f.dir != 0.0:
+		f.pin = INF
+		_stick(f, Vector2.ZERO)

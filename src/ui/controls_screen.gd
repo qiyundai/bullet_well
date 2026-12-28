@@ -4,6 +4,7 @@ class_name ControlsScreen extends Dialog
 const NAMES := {"two": "Two thumbs", "one": "One thumb", "buttons": "Buttons"}
 
 var _done: Callable
+var _one_text: Label
 
 
 ## `done` runs after a choice. The first launch cannot be dismissed without one.
@@ -13,8 +14,16 @@ func _init(a: App, done := Callable()) -> void:
 	var first_time: bool = Save.setting("controls") == ""
 	title("Pick your controls", 40)
 	text("You can switch any time in Settings.", 20)
+	var stick := Kit.button(stick_text(), "dark", Callable(), "", 20)
+	stick.name = "Stick"
+	stick.custom_minimum_size.y = 64
+	stick.pressed.connect(func() -> void:
+		Save.set_setting("fixed_stick", not TouchControls.fixed())
+		Kit.set_text(stick, stick_text())
+		_one_text.text = _one_what())
+	box.add_child(stick)
 	_option("two", "One thumb leans to run. The other taps to jump.")
-	_option("one", "Slide to run. Flick up or down to jump.")
+	_one_text = _option("one", _one_what())
 	if not first_time:
 		action("On-screen buttons", "dark", _pick.bind("buttons"), "", 24)
 
@@ -24,7 +33,20 @@ static func run_side() -> String:
 	return "Right" if Save.setting("flip_controls") else "Left"
 
 
-func _option(id: String, what: String) -> void:
+static func stick_name() -> String:
+	return "Stays put" if TouchControls.fixed() else "Follows thumb"
+
+
+static func stick_text() -> String:
+	return "Stick: %s" % stick_name().to_lower()
+
+
+func _one_what() -> String:
+	return "%s to run. Flick up or down to jump." % ("Push" if TouchControls.fixed() else "Slide")
+
+
+## Returns the description, which can change with the stick.
+func _option(id: String, what: String) -> Label:
 	var p := Kit.panel("dark", 18)
 	var r := Kit.hbox(18)
 	r.add_child(ControlsDemo.new(id == "one"))
@@ -32,7 +54,8 @@ func _option(id: String, what: String) -> void:
 	v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	v.alignment = BoxContainer.ALIGNMENT_CENTER
 	v.add_child(Kit.label(NAMES[id], 28, Kit.GOLD))
-	v.add_child(Kit.label(what, 19, Kit.CREAM, false, true))
+	var l := Kit.label(what, 19, Kit.CREAM, false, true)
+	v.add_child(l)
 	if id == "two":
 		var flip := Kit.button("Run: %s thumb" % run_side(), "dark", Callable(), "", 20)
 		flip.name = "Flip"
@@ -48,6 +71,7 @@ func _option(id: String, what: String) -> void:
 	r.add_child(v)
 	p.add_child(r)
 	box.add_child(p)
+	return l
 
 
 func _pick(id: String) -> void:

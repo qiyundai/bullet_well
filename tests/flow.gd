@@ -98,6 +98,9 @@ func _ready() -> void:
 	ok(app._overlay is ControlsScreen, "and back does not skip it")
 	(app._overlay.find_child("Flip", true, false) as Button).pressed.emit()
 	ok(Save.setting("flip_controls") and ControlsScreen.run_side() == "Right", "the running hand can be swapped there")
+	(app._overlay.find_child("Stick", true, false) as Button).pressed.emit()
+	ok(TouchControls.fixed() and ControlsScreen.stick_name() == "Stays put", "and the stick can be fixed")
+	(app._overlay.find_child("Stick", true, false) as Button).pressed.emit()
 	(app._overlay.find_child("Choose_one", true, false) as Button).pressed.emit()
 	await wait(0.05)
 	ok(app._overlay == null and TouchControls.scheme() == "one", "choosing closes it")
@@ -193,6 +196,45 @@ func _ready() -> void:
 	touch(1, rest, false)
 	Save.data.settings.flip_controls = false
 	await wait(0.6)
+	# The stick that stays put, with either scheme
+	Save.data.settings.fixed_stick = true
+	for id: String in ["two", "one"]:
+		Save.data.settings.controls = id
+		Save.data.settings.stick_left = id == "one"
+		app.game.player.floor_plat = null
+		app.game.player.position = Vector2(Game.MID, Game.START_Y - 2.0)
+		app.game.player.vel = Vector2.ZERO
+		await wait(0.3)
+		var mid: Vector2 = app.hud._touch.stick()
+		var fx := app.game.player.position.x
+		ok(mid.x < v.x * 0.5, "%s: the fixed stick is on the chosen side" % id)
+		touch(0, mid * k, true)
+		await wait(0.1)
+		ok(app.game.thumb.fixed and app.game.input_x == 0.0, "%s: a thumb on the fixed stick does nothing" % id)
+		await slide(0, mid * k, (mid + Vector2(130, 0)) * k, 0.06)
+		await wait(0.05)
+		await slide(0, (mid + Vector2(130, 0)) * k, (mid + Vector2(70, 0)) * k, 0.06)
+		await wait(0.05)
+		ok(app.game.input_x == 1.0 and app.game.player.position.x > fx + 10.0, "%s: right of the middle runs right, also on the way back" % id)
+		await slide(0, (mid + Vector2(70, 0)) * k, (mid + Vector2(-70, 0)) * k, 0.06)
+		await wait(0.05)
+		ok(app.game.input_x == -1.0 and app.hud._touch.stick() == mid, "%s: left of it runs left, and it has not moved" % id)
+		if id == "two":
+			touch(1, side, true)
+		else:
+			await slide(0, (mid + Vector2(-70, 0)) * k, (mid + Vector2(-70, -120)) * k, 0.07)
+		await wait(0.1)
+		ok(app.game.jump_held and app.game.input_x < -0.9 and app.game.player.position.y < Game.START_Y - 10.0, "%s: and jumps on the run" % id)
+		touch(1, side, false)
+		touch(0, mid * k, false)
+		await wait(0.1)
+		ok(app.game.input_x == 0.0, "%s: lifting stops" % id)
+		await wait(0.9)
+	Save.data.settings.fixed_stick = false
+	app.game.player.floor_plat = null
+	app.game.player.position = Vector2(Game.MID, Game.START_Y - 2.0)
+	app.game.player.vel = Vector2.ZERO
+	await wait(0.3)
 	Save.data.settings.controls = "buttons"
 	await wait(0.05)
 	var x0 := app.game.player.position.x

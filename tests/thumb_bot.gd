@@ -14,18 +14,21 @@ var _tap := -1.0           # seconds since deciding to tap
 var _down := false
 var _gap := 0.0
 var _one := false
+var _fixed := false
 var _flick := -1.0         # seconds since a flick began
 var _way := -1.0
 var _slant := 0.0
 
 
-func _init(one := false) -> void:
+func _init(one := false, fixed := false) -> void:
 	_one = one
+	_fixed = fixed
 
 
 func think(g: Game, dt: float) -> void:
 	if g.thumb == null:
-		g.thumb = Thumb.new(_one)
+		g.thumb = Thumb.new(_one, _fixed)
+		g.thumb.centre = _at
 		g.thumb.down(0, _at, g.time, false)
 	var p := g.player
 	var kept := p._buffer
@@ -80,6 +83,9 @@ func _think_one(g: Game, p: Player, dt: float, want_jump: bool) -> void:
 			_flick = -1.0
 			_way = -_way
 			_gap = 0.12
+	elif _fixed:
+		var to := t.centre.x + _want * (60.0 + _extra * 0.5)
+		_at.x = move_toward(_at.x, to, 1300.0 * dt)
 	else:
 		var goal := _target.position.x - p.position.x if _target != null and is_instance_valid(_target) else 0.0
 		# Side-stepping a bullet: the parent already picked a direction away from the ledge.

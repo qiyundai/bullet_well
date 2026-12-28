@@ -2,9 +2,11 @@ class_name TouchControls extends Control
 ## Three schemes, picked on the first launch or in settings:
 ## - Two thumbs: one leans to run, the other taps to jump, read by Thumb.
 ## - One thumb: it slides to run and flicks up or down to jump, also read by Thumb.
+##   For both of these the stick follows the thumb, or stays in one place if the player prefers.
 ## - Buttons: run on one side, jump on the other. Zones are far bigger than the art.
 
 const R := 66.0
+const STICK := 88.0
 
 var game: Game
 var highlight := false
@@ -27,6 +29,23 @@ func thumb() -> bool:
 static func scheme() -> String:
 	var s: String = Save.setting("controls")
 	return s if s in ["one", "buttons"] else "two"
+
+
+static func fixed() -> bool:
+	return Save.setting("fixed_stick")
+
+
+## Middle of the fixed stick. With one thumb it is beside the blob's starting place, under the hand that holds the phone.
+func stick() -> Vector2:
+	if scheme() == "one":
+		return Vector2(size.x * 0.5 + (-185.0 if Save.setting("stick_left") else 185.0), size.y - 220.0)
+	return _spot(false)
+
+
+## Where the running or jumping thumb of the two is drawn.
+func _spot(jump: bool) -> Vector2:
+	var pad := maxf(0.0, (size.x - 900.0) * 0.12) + (145.0 if jump else 165.0)
+	return Vector2(size.x - pad if jump != bool(Save.setting("flip_controls")) else pad, size.y - 200.0)
 
 
 func _centers() -> Array:
@@ -110,8 +129,10 @@ func _process(d: float) -> void:
 		return
 	if not thumb():
 		game.thumb = null
-	elif game.thumb == null or game.thumb.one != (scheme() == "one"):
-		game.thumb = Thumb.new(scheme() == "one")
+	elif game.thumb == null or game.thumb.one != (scheme() == "one") or game.thumb.fixed != fixed():
+		game.thumb = Thumb.new(scheme() == "one", fixed())
+	if game.thumb != null:
+		game.thumb.centre = stick()
 	if game.thumb != null and not game.ticking:
 		game.thumb.travel = 0.0
 	if game.thumb != null:
@@ -163,6 +184,9 @@ func _draw() -> void:
 func _draw_thumb() -> void:
 	if game.thumb == null:
 		return
+	if game.thumb.fixed:
+		_draw_stick()
+		return
 	for f: Dictionary in game.thumb.fingers.values():
 		_draw_lean(f.at, f.dir if not game.thumb.one else signf(game.thumb.travel) if absf(game.thumb.travel) > 14.0 else 0.0, 0.22)
 		if game.thumb.one:
@@ -181,20 +205,63 @@ func _draw_thumb() -> void:
 		if game.thumb.fingers.is_empty():
 			_draw_one_lesson()
 		return
-	var side := -1.0 if Save.setting("flip_controls") else 1.0
-	var y := size.y - 200.0
 	if game.thumb.fingers.is_empty():
 		var lean := clampf(sin(_t * 2.6) * 2.0, -1.0, 1.0)
-		var at := Vector2(size.x * 0.5 - side * (size.x * 0.5 - 165.0) + lean * 22.0, y)
+		var at := _spot(false) + Vector2(lean * 22.0, 0)
 		_draw_lean(at, signf(lean) if absf(lean) > 0.6 else 0.0, 0.4)
 		_draw_ghost(at, 1.0)
 	if game.thumb.taps.is_empty():
-		var at := Vector2(size.x * 0.5 + side * (size.x * 0.5 - 145.0), y)
-		var t := fmod(_t, 1.2)
-		var on := t < 0.35
-		draw_arc(at, 50.0 + minf(t, 0.35) * 90.0, 0, TAU, 48, Color(1, 1, 1, 0.7 if on else 0.25), 5.0, true)
-		_draw_arrow(at + Vector2(0, -108), Vector2.UP, 0.9 if on else 0.4)
-		_draw_ghost(at, 0.86 if on else 1.1)
+		_draw_tap_lesson()
+
+
+func _draw_tap_lesson() -> void:
+	var at := _spot(true)
+	var t := fmod(_t, 1.2)
+	var on := t < 0.35
+	draw_arc(at, 50.0 + minf(t, 0.35) * 90.0, 0, TAU, 48, Color(1, 1, 1, 0.7 if on else 0.25), 5.0, true)
+	_draw_arrow(at + Vector2(0, -108), Vector2.UP, 0.9 if on else 0.4)
+	_draw_ghost(at, 0.86 if on else 1.1)
+
+
+## The fixed stick: its base never moves and its knob points at the thumb. In the first lesson the knob moves by itself.
+func _draw_stick() -> void:
+	var th := game.thumb
+	var at := stick()
+	var idle := th.fingers.is_empty()
+	var off := Vector2.ZERO
+	var run := signf(th.run())
+	var flick := th.flicked if Time.get_ticks_usec() / 1e6 - th.flicked_at < 0.2 else 0.0
+	if not idle:
+		off = (th.fingers.values().back().at - at).limit_length(STICK - 28.0)
+	elif highlight and th.one:
+		var t := fmod(_t, 2.6)
+		if t < 1.6:
+			off.x = sin(t / 1.6 * TAU) * 52.0
+			run = signf(off.x) if absf(off.x) > 14.0 else 0.0
+		else:
+			var k := t - 1.6
+			off.y = -52.0 * (smoothstep(0.0, 0.1, k) - smoothstep(0.35, 0.6, k))
+			flick = -1.0 if k < 0.35 else 0.0
+	elif highlight:
+		off.x = clampf(sin(_t * 2.6) * 2.0, -1.0, 1.0) * 52.0
+		run = signf(off.x) if absf(off.x) > 14.0 else 0.0
+	var a := 0.75 if highlight and idle else 0.3 if idle else 0.45
+	draw_circle(at, STICK, Color(0, 0, 0, a * 0.6))
+	draw_arc(at, STICK - 3.0, 0, TAU, 64, Color(1, 1, 1, a), 5.0, true)
+	var dim := 0.4 if highlight else 0.22
+	for v: Vector2 in [Vector2.LEFT, Vector2.RIGHT]:
+		_draw_arrow(at + v * (STICK + 24.0), v, 0.9 if v.x == run else dim)
+	if th.one:
+		for v: Vector2 in [Vector2.UP, Vector2.DOWN]:
+			_draw_arrow(at + v * (STICK + 24.0), v, 0.9 if v.y == flick else dim)
+	draw_circle(at + off, 40.0, Color(0, 0, 0, a * 0.6))
+	draw_circle(at + off, 34.0, Color(1, 1, 1, a))
+	if th.one:
+		return
+	for p: Vector2 in th.taps.values():
+		draw_arc(p, 62.0, 0, TAU, 48, Color(1, 1, 1, 0.45), 5.0, true)
+	if highlight and th.taps.is_empty():
+		_draw_tap_lesson()
 
 
 ## A ghost thumb slides both ways, flicks up, slides again from up there and flicks down.

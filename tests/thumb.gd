@@ -13,7 +13,7 @@ func ok(c: bool, what: String) -> void:
 	fails += 0 if c else 1
 
 ## A fresh thumb resting on the glass, on a fresh run.
-func rest(one := false) -> void:
+func rest(one := false, fixed := false) -> void:
 	if game != null:
 		game.free()
 	game = Game.new()
@@ -23,10 +23,11 @@ func rest(one := false) -> void:
 	for p in game.platforms:
 		if p.position.y < -40.0:
 			p.position.y -= 5000.0      # only the ground, so every jump is the same
-	t = Thumb.new(one)
+	t = Thumb.new(one, fixed)
 	jumps = 0
 	game.thumb = t
 	at = Vector2(200, 1000)
+	t.centre = at
 	clock = 0.0
 	t.down(0, at, clock, false)
 	move(Vector2.ZERO, 0.2)
@@ -80,6 +81,8 @@ func _ready() -> void:
 		dial()
 		slides()
 		one_thumb()
+		fixed_two()
+		fixed_one()
 	print("THUMB fails=%d" % fails)
 	get_tree().quit(fails)
 
@@ -293,3 +296,119 @@ func checks() -> void:
 	rest()
 	var hop := rise(0.04)
 	ok(tall > 150.0 and hop > 15.0 and hop < tall * 0.6, "holding jumps high (%.0f), tapping hops (%.0f)" % [tall, hop])
+
+
+## The stick stays put: only where the thumb is beside its middle counts.
+func fixed_two() -> void:
+	var last := INF
+	for r: float in [0.0, 0.25, 0.5, 0.75, 1.0]:
+		Save.data.settings.thumb_response = r
+		rest(false, true)
+		var x0 := game.player.position.x
+		move(Vector2.ZERO, 1.0, 1.0)
+		var still := game.player.position.x == x0
+		move(Vector2(60, 0), 0.08)
+		move(Vector2.ZERO, 0.3, 1.0)
+		var ran := game.player.vel.x > 340.0
+		var n := 0
+		while game.player.vel.x > -340.0 and n < 100:
+			move(Vector2(-900.0 / hz, 0), 1.0 / hz)
+			n += 1
+		var ms := n / hz * 1000.0
+		ok(still and ran and ms <= last, "fixed, two thumbs at %d%%: rests still, runs, full turn in %d ms" % [r * 100.0, roundi(ms)])
+		last = ms
+	Save.data.settings.thumb_response = 0.5
+	for dir: float in [1.0, -1.0]:
+		rest(false, true)
+		move(Vector2(200 * dir, 0), 0.2)
+		move(Vector2(-150 * dir, 0), 0.1)
+		ok(t.run() == dir and t.centre == Vector2(200, 1000), "the stick does not follow: coming back 150 of 200 still runs")
+		move(Vector2(-50 * dir, 0), 0.05)
+		ok(t.run() == 0.0, "back in the middle stops")
+		move(Vector2(-30 * dir, 0), 0.05)
+		ok(t.run() == -dir, "past it turns")
+		t.up(0)
+		ok(t.run() == 0.0, "lifting stops")
+		t.down(0, t.centre + Vector2(50 * dir, 90), clock, false)
+		ok(t.run() == dir, "landing beside the middle runs at once")
+	rest(false, true)
+	move(Vector2(3, -500), 0.4, 1.0)
+	ok(t.run() == 0.0 and not t.held(), "going up the glass does nothing")
+	move(Vector2(40, 0), 0.04)
+	ok(t.run() == 1.0 and rise(0.3) > 150.0 and t.run() == 1.0, "the other thumb jumps on the run")
+
+
+func fixed_one() -> void:
+	for r: float in [0.0, 0.5, 1.0]:
+		Save.data.settings.one_response = r
+		var at_dial := "fixed at %d%% " % (r * 100.0)
+		rest(true, true)
+		var x0 := game.player.position.x
+		move(Vector2.ZERO, 2.0, 1.0)
+		ok(game.player.position.x == x0 and jumps == 0, at_dial + "a trembling thumb stands still")
+		move(Vector2(t.tune(Thumb.DEAD) + 3.0, 0), 0.1)
+		move(Vector2.ZERO, 0.4)
+		var walk := game.player.vel.x
+		move(Vector2(90, 0), 0.1)
+		move(Vector2.ZERO, 0.4)
+		ok(walk > 40.0 and walk < 240.0 and game.player.vel.x > 340.0, at_dial + "a small push walks (%.0f), a full one runs (%.0f)" % [walk, game.player.vel.x])
+		var bad := 0
+		for deg: float in [0.0, 15.0, 30.0]:
+			for sp: float in [300.0, 1000.0, 2500.0]:
+				rest(true, true)
+				var dir := Vector2.from_angle(deg_to_rad(-deg))
+				for i in 4:
+					move(dir * 100.0, 100.0 / sp, 0.4)
+					bad += 0 if t.run() > 0.9 else 1
+					move(-dir * 200.0, 200.0 / sp, 0.4)
+					bad += 0 if t.run() < -0.9 else 1
+					move(dir * 100.0, 100.0 / sp, 0.4)
+				bad += jumps
+		ok(bad == 0, at_dial + "slanted pushes run both ways and never jump (%d wrong)" % bad)
+		var missed := 0
+		var pushed := 0.0
+		var slowed := 0
+		for way: float in [-1.0, 1.0]:
+			for deg: float in [0.0, 18.0, -18.0]:
+				for f: Array in [[60.0, 0.05], [120.0, 0.07], [200.0, 0.12]]:
+					rest(true, true)
+					x0 = game.player.position.x
+					var by := Vector2(0, f[0] * way).rotated(deg_to_rad(deg))
+					move(by, f[1], 0.4)
+					missed += absi(jumps - 1)
+					move(-by, 0.14, 0.4)
+					missed += absi(jumps - 1)
+					move(Vector2.ZERO, 0.3, 0.6)
+					pushed = maxf(pushed, absf(game.player.position.x - x0))
+					# The same flick in the middle of a run keeps running.
+					rest(true, true)
+					move(Vector2(85, 0), 0.08)
+					move(Vector2.ZERO, 0.15, 0.4)
+					var run := 1.0
+					var n := maxi(1, roundi(f[1] * hz))
+					for i in n:
+						move(by / n, 1.0 / hz)
+						run = minf(run, t.run())
+					missed += absi(jumps - 1)
+					slowed += 1 if run < 0.6 else 0
+		ok(missed == 0, at_dial + "each flick is one jump, standing or running (%d wrong)" % missed)
+		ok(pushed < 30.0, at_dial + "a crooked flick hardly pushes the blob sideways (%.0f)" % pushed)
+		ok(slowed == 0, at_dial + "a flick does not break a run (%d did)" % slowed)
+		rest(true, true)
+		for i in 6:
+			move(Vector2(0, -100.0 if i % 2 == 0 else 100.0), 0.07, 0.4)
+			fly(1.1)
+		ok(jumps == 6, at_dial + "up and down in turn is six jumps (%d)" % jumps)
+	Save.data.settings.one_response = 0.5
+	rest(true, true)
+	move(Vector2(0, -120).rotated(0.3), 0.07)
+	fly(0.3)
+	move(Vector2(-15, 0), 0.05)
+	ok(t.run() == 0.0, "easing back after a crooked flick does not set off the wrong way")
+	move(Vector2(-60, 0), 0.05)
+	ok(t.run() < -0.6, "but crossing the middle runs")
+	rest(true, true)
+	move(Vector2(100, -100), 0.07)
+	ok(jumps == 1 and t.run() > 0.9, "a diagonal flick jumps sideways")
+	t.up(0)
+	ok(t.run() == 0.0, "lifting stops")

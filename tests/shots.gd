@@ -57,6 +57,7 @@ func rich() -> void:
 			Save.data.achievements.append(a.id)
 
 func part_menus() -> void:
+	Save.data.settings.fixed_stick = opt.get("fixed", "") == "1"
 	Save.data.settings.controls = ""
 	app.set_overlay(ControlsScreen.new(app))
 	await wait(0.9)
@@ -92,6 +93,7 @@ func autopilot() -> void:
 	app.game.bot = bot
 
 func part_play() -> void:
+	Save.data.settings.fixed_stick = opt.get("fixed", "") == "1"
 	app.start_run()
 	await wait(0.6)
 	await snap("20_tutorial")
