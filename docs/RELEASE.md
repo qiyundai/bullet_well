@@ -4,33 +4,20 @@ Run `python tools/preflight.py` at any time. It lists what is still a placeholde
 
 ## 1. Decide once
 - **App ID**: `com.quietatlas.bulletwell` is a suggestion. It can never change after the first upload. Set it in `export_presets.cfg` (two Android presets and iOS).
-- **Audience**: pick **13 and over** in both stores. The game has guns and personalised ads. Choosing children brings much stricter ad rules and needs code changes.
+- Review age ratings and audience settings for the cartoon combat.
 
-## 2. Accounts you need
-Google Play Console, Apple Developer Program, AdMob. New personal Play accounts may have to run a closed test before production: check the console.
+## 2. Accounts
+Use Google Play Console and the Apple Developer Program. Check each console for testing requirements.
 
-## 3. AdMob
-1. Create an Android app and an iOS app. Put the two **app IDs** in Project Settings > Admob > General.
-2. In each, create one **Rewarded** and one **Interstitial** unit. Put the four IDs in `src/core/release_config.gd`.
-3. In Privacy & messaging, publish the **European regulations** message, the **US states** message, and for iOS the **IDFA explainer**. The game shows whatever you publish there.
-4. Host `app-ads.txt` on your developer website.
+## 3. Daily Well
+Keep the base app free. Create the permanent, non-consumable product `daily_well_lifetime` in both stores and set the US base price to $2.99. Activate the product for testers. The game displays each store’s localized price. Existing `remove_ads` purchases also grant access. Retire the old product from sale.
 
-Debug builds always use Google's test ads. Never tap live ads yourself.
+Daily Well uses a shared UTC date. Sundays are free with optional guest rankings across all editions. Weekday mobile play requires the lifetime entitlement. The [Sunday Worker](../leaderboard/README.md) has its own D1 database and rejects weekday requests. Keep preview keys out of builds. Verify platform identity, purchase status and score evidence server-side before enabling paid weekday rankings.
 
-| Ad | When |
-|---|---|
-| Rewarded | Player's choice: revive (once a run), double coins, perk reroll, 3 bonus gifts a day |
-| Interstitial | Leaving results: never before run 4, then at most every 3 runs and 150 s. Watching a rewarded ad resets the timer |
+## 4. Privacy and support
+Host a reviewed version of [PRIVACY.md](PRIVACY.md) and set `PRIVACY_URL` and `SUPPORT_EMAIL` in `release_config.gd`. Check the final packages for tracking permissions and advertising libraries. Review both stores’ privacy forms for the actual shipped features and SDKs.
 
-## 4. Remove Ads
-Create a one-time, non-consumable product with the ID `remove_ads` in both stores. The button appears only when the store returns the product. It removes interstitials; rewarded ads stay because they are optional. Ownership is read from the store on the device; there is no server check.
-
-## 5. Privacy policy and support
-Host a page based on [PRIVACY.md](PRIVACY.md) and set `PRIVACY_URL` and `SUPPORT_EMAIL` in `release_config.gd`.
-
-Store forms: the game itself collects nothing. The ad SDK collects device identifiers, approximate location, ad interactions and diagnostics, shared for advertising. Follow Google's current AdMob disclosure pages for both the Play Data safety form and Apple's privacy labels, and declare that the app uses an advertising ID.
-
-## 6. Android build
+## 5. Android build
 Create your upload key once, and back it up somewhere safe:
 ```
 keytool -genkeypair -v -keystore upload.keystore -alias upload -keyalg RSA -keysize 2048 -validity 10000
@@ -41,7 +28,7 @@ godot --headless --path . --install-android-build-template --export-release "And
 ```
 Raise `version/code` for every upload. For a phone on USB, export the `Android APK` preset with `--export-debug` and `adb install -r` it.
 
-## 7. iOS build (needs a Mac)
+## 6. iOS build (needs a Mac)
 Set your team ID in `export_presets.cfg`, then:
 ```
 godot --headless --path . --export-release iOS build/ios/BulletWell.ipa
@@ -49,14 +36,15 @@ open build/ios/BulletWell.xcodeproj
 ```
 In Xcode: let packages resolve, choose your team, add the **In-App Purchase** capability, run on a phone, then Product > Archive. The `iOS compile check` GitHub workflow builds the same project unsigned.
 
-## 8. Test on real phones before submitting
+## 7. Test on real phones before submitting
 - [ ] 60 fps in late biomes on a cheap Android phone
 - [ ] Controls feel right; adjust the default `button_scale` in `save.gd` if not
 - [ ] Notch and home bar don't cover buttons
-- [ ] Consent form shows with a test EEA device; Settings > Ad privacy choices reopens it
-- [ ] All four rewarded placements, and closing one early gives nothing
-- [ ] Interstitial pauses sound, and play resumes after
-- [ ] Buy, restore after reinstall, and cancel `remove_ads` with sandbox accounts
+- [ ] Play endless mode offline, spend earned coins on a revive and reroll, and claim all three run gifts.
+- [ ] Check the localized price, cancellation, pending payment, approval, rejection and refund in both store sandboxes.
+- [ ] Restore Daily Well after reinstall, verify offline access and confirm that erasing progress preserves the purchase.
+- [ ] Check Sunday guest rankings and both midnight UTC transitions on real devices, including no store connection, an offline run, and a ranked submission after the cutoff.
+- [ ] Confirm store outages leave endless play available and allow retrying the store.
 - [ ] Phone call or app switch mid-run pauses the game
 - [ ] Progress survives force-quit and update
 
@@ -64,5 +52,5 @@ In Xcode: let packages resolve, choose your team, add the **In-App Purchase** ca
 
 Rights: confirm you own or licensed the original theme (`legacy/Audio/bullet_well_bgm.wav`), and add Frijole's `OFL.txt` next to the font (its licence asks for that).
 
-## 9. Listing
+## 8. Listing
 Text is in [STORE.md](STORE.md). Icon: `assets/brand/icon_1024.png` (Apple) and `icon_512.png` (Play). Feature graphic: `assets/brand/feature_1024x500.png`. Take screenshots with `tests/shots.tscn` at `--resolution 1290x2796` (or whatever size the store asks for). Answer the age rating forms as cartoon violence, no gambling: rewards are never bought or randomised for money.

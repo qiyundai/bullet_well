@@ -5,7 +5,6 @@ var _cards := BoxContainer.new()
 var _reroll := HBoxContainer.new()
 var _open_at := 0
 var _taken := false
-var _ad_used := false
 
 
 func _init(a: App, choices: Array) -> void:
@@ -73,26 +72,18 @@ func _deal(choices: Array) -> void:
 		_reroll.add_child(Kit.button("Reroll (%d)" % app.game.rerolls, "blue", func() -> void:
 			app.game.rerolls -= 1
 			_deal(app.game.perk_choices()), "ui/retry", 26))
-	elif Device.pc:
-		if app.game.challenge.is_empty():
-			var cost := app.game.reroll_cost()
-			var b := Kit.button("Reroll  %s" % Kit.commas(cost), "blue", _pay_reroll, "pickups/coin", 26)
-			b.disabled = Save.data.coins < cost
-			_reroll.add_child(b)
-			_reroll.add_child(Kit.label("  You have %s" % Kit.commas(Save.data.coins), 22, Kit.MUTED))
-	elif not _ad_used and Ads.rewarded_ready() and app.game.challenge.is_empty() and Save.data.stats.runs >= 3:
-		_reroll.add_child(Kit.button("Reroll", "blue", _ad_reroll, "ui/video", 26))
+	elif app.game.challenge.is_empty():
+		var cost := app.game.reroll_cost()
+		var b := Kit.button("Reroll  %s" % Kit.commas(cost), "blue", _pay_reroll, "pickups/coin", 26)
+		b.disabled = Save.data.coins < cost
+		_reroll.add_child(b)
+		_reroll.add_child(Kit.label("  You have %s" % Kit.commas(Save.data.coins), 22, Kit.MUTED))
 
 
 func _pay_reroll() -> void:
 	if Save.spend(app.game.reroll_cost()):
+		Save.flush()
 		app.game.paid_rerolls += 1
-		_deal(app.game.perk_choices())
-
-
-func _ad_reroll() -> void:
-	if await Ads.show_rewarded():
-		_ad_used = true
 		_deal(app.game.perk_choices())
 
 

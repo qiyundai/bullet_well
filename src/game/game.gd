@@ -11,7 +11,7 @@ const MID := 360.0
 const WIDE_HALF := 450.0
 const WIDE_VIEW := 1060.0      # how much height the desktop camera shows
 const STEP := 1.0 / 60.0
-const PC_COINS := 1.5           # makes up for the coins phones give for watching ads
+const COIN_MULTIPLIER := 1.5
 const COMBO_TIME := 3.5
 const JUMP_REACH := 230.0       # full jump height, see Player constants
 const START_Y := -35.0
@@ -92,6 +92,14 @@ var _cause := ""
 var _bonus_mult_shown := 1
 
 
+func ranked() -> bool:
+	return challenge.has("run_id")
+
+
+func upgrade_level(id: String) -> int:
+	return 0 if ranked() else Save.upgrade_level(id)
+
+
 func begin(opts := {}) -> void:
 	challenge = opts.get("challenge", {})
 	if challenge.is_empty():
@@ -131,7 +139,7 @@ func begin(opts := {}) -> void:
 	ground.setup(self, "ground", Vector2(MID, 0), RIGHT - LEFT + 128.0, "brick")
 	_add(ground, platforms)
 	player.floor_plat = ground
-	rerolls = Save.upgrade_level("reroll")
+	rerolls = upgrade_level("reroll")
 	biome = biome_at(0)
 	_apply_biome(true)
 	_next_row_y = -20.0
@@ -141,7 +149,7 @@ func begin(opts := {}) -> void:
 	cam_y = _target_cam()
 	_best_y = cam_y
 	_fill_rows()
-	var head := Save.upgrade_level("start") * 8
+	var head := upgrade_level("start") * 8
 	if head > 0 and challenge.is_empty():
 		player.jet_until = -head * DB.PX_PER_POINT
 	_camera.position.y = cam_y
@@ -556,7 +564,7 @@ func _spawn_platform(kind: String, pos: Vector2, width: float, art: String) -> P
 func _decorate_row(p: Platform, est: int) -> void:
 	if est < 2:
 		return
-	var luck := 1.0 + 0.12 * Save.upgrade_level("luck") + 0.3 * perk("clover")
+	var luck := 1.0 + 0.12 * upgrade_level("luck") + 0.3 * perk("clover")
 	var top := p.position + Vector2(0, -30)
 	if not _pending.is_empty() and p.kind != "blink" and p.kind != "spring":
 		var kind: String = _pending.pop_front()
@@ -701,7 +709,7 @@ func explode(pos: Vector2, r: float, hurts_player: bool, bonus: int) -> void:
 
 func bump_combo() -> void:
 	combo += 1
-	combo_left = COMBO_TIME + 0.5 * Save.upgrade_level("nerve")
+	combo_left = COMBO_TIME + 0.5 * upgrade_level("nerve")
 	run.combo = maxi(run.combo, combo)
 
 
@@ -727,8 +735,7 @@ func close_call(pos: Vector2) -> void:
 
 
 func coin_value(n: int) -> int:
-	var m := (1.0 + 0.08 * Save.upgrade_level("coin")) * (1.3 if player.char_id == "midas" else 1.0) \
-		* (PC_COINS if Device.pc else 1.0)
+	var m := (1.0 + 0.08 * upgrade_level("coin")) * (1.3 if player.char_id == "midas" else 1.0) * COIN_MULTIPLIER
 	var v := n * m
 	# Keep fractions fair without tracking them.
 	return int(v) + (1 if randf() < v - int(v) else 0)
@@ -766,11 +773,11 @@ func _power(kind: String, pos: Vector2) -> void:
 	Haptics.medium()
 	match kind:
 		"shield": player.add_shield()
-		"jetpack": player.jet = float(info.time) * (1.0 + 0.1 * Save.upgrade_level("power"))
+		"jetpack": player.jet = float(info.time) * (1.0 + 0.1 * upgrade_level("power"))
 		"chest":
 			for i in rng.randi_range(10, 18):
 				_spawn_pickup("coin", pos, Vector2(randf_range(-220, 220), randf_range(-420, -160)))
-		_: powers[kind] = float(info.time) * (1.0 + 0.1 * Save.upgrade_level("power"))
+		_: powers[kind] = float(info.time) * (1.0 + 0.1 * upgrade_level("power"))
 
 
 # --- Perks ------------------------------------------------------------------
@@ -836,12 +843,10 @@ func revive() -> void:
 	ticking = true
 
 
-## Desktop second chance: paid with banked coins, once a run.
 func revive_cost() -> int:
 	return 60 + score
 
 
-## Desktop extra rerolls get steeper within a run.
 func reroll_cost() -> int:
 	return 40 * int(pow(2, paid_rerolls))
 

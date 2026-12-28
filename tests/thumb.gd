@@ -67,6 +67,7 @@ func rise(hold: float) -> float:
 
 func _ready() -> void:
 	Device.pc = false
+	Device.setup_actions()
 	Save.save_path = "user://test_thumb.json"
 	Save.data = Save.defaults()
 	Save._sanitize()

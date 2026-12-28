@@ -1,8 +1,6 @@
 class_name Device
 ## Which edition is running, and what the player is holding.
 
-## Desktop edition: wide layout, focus navigation, no ads. Tests flip this to check the phone edition.
-## The "phone" export feature picks the phone edition where the system is not one, such as a web build.
 static var pc := not (OS.has_feature("mobile") or OS.has_feature("phone"))
 ## Demo build: a few unlocks and the first stages only. Set by the "demo" export feature; DB.DEMO lists what is in it.
 static var demo := OS.has_feature("demo") or "demo" in OS.get_cmdline_user_args()

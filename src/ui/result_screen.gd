@@ -1,15 +1,9 @@
 class_name ResultScreen extends Dialog
 
-var _run: Dictionary
-var _coin_label: Label
-var _double: Button
-var _claimed := false
-
 
 func _init(a: App, run: Dictionary, out: Dictionary, won: int) -> void:
 	super(a, 0.62)
 	back_hint = "Menu"
-	_run = run
 	var best: int = Save.data.stats.best
 	if out.record and run.score > 0:
 		title("New best!", 46, Kit.GOLD)
@@ -29,8 +23,6 @@ func _init(a: App, run: Dictionary, out: Dictionary, won: int) -> void:
 		var r := Kit.hbox(6)
 		r.add_child(Kit.icon(p[0], 38))
 		var l := Kit.label(p[1], 28, Kit.GOLD if p[0] == "pickups/coin" else Kit.CREAM)
-		if p[0] == "pickups/coin":
-			_coin_label = l
 		r.add_child(l)
 		line.add_child(r)
 	box.add_child(line)
@@ -38,7 +30,6 @@ func _init(a: App, run: Dictionary, out: Dictionary, won: int) -> void:
 	if won > 0:
 		text("Daily challenge won! +%d coins" % won, 25, Color("8be04a"))
 
-	# Level bar animates from where it was.
 	var lr := Kit.hbox(10)
 	var lv := Kit.label("LV %d" % int(out.before.level), 24, Color("8fc4ff"))
 	lr.add_child(lv)
@@ -75,7 +66,9 @@ func _init(a: App, run: Dictionary, out: Dictionary, won: int) -> void:
 		text("Unlocked", 26, Color("8be04a"))
 		box.add_child(gifts)
 	else:
-		_next_goal()
+		gifts.free()
+		if not app.game.ranked():
+			_next_goal()
 
 	var done := 0
 	for m: Dictionary in Save.data.missions:
@@ -83,16 +76,19 @@ func _init(a: App, run: Dictionary, out: Dictionary, won: int) -> void:
 			done += 1
 	if done > 0:
 		action("%d mission%s ready" % [done, "" if done == 1 else "s"], "purple", func() -> void:
-			app.leave_results(func() -> void:
-				app.show_menu()
-				app.set_screen(MissionScreen.new(app))), "ui/list", 24)
+			app.show_menu()
+			app.set_screen(MissionScreen.new(app)), "ui/list", 24)
 
-	if run.coins >= 10 and Ads.rewarded_ready():
-		_double = action("Double coins", "blue", _watch, "ui/video", 28)
 	var row := Kit.hbox(14)
-	var home := Kit.icon_button("ui/home", func() -> void: app.leave_results(app.show_menu), "dark", 112)
+	var home := Kit.icon_button("ui/home", app.show_menu, "dark", 112)
 	row.add_child(home)
-	var again := Kit.button("Again", "yellow", func() -> void: app.leave_results(app.start_run.bind(app.game.challenge)), "ui/retry", 42)
+	var again: Button
+	if app.game.ranked():
+		var status := text("Sending score…", 24, Kit.GOLD)
+		again = Kit.button("Scores", "yellow", app.show_leaderboard, "ui/trophy", 36)
+		_post.call_deferred(app.game.challenge.run_id, run.score, status, again)
+	else:
+		again = Kit.button("Again", "yellow", app.start_run.bind(app.game.challenge), "ui/retry", 42)
 	again.custom_minimum_size.y = 112
 	again.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(again)
@@ -100,7 +96,29 @@ func _init(a: App, run: Dictionary, out: Dictionary, won: int) -> void:
 	box.add_child(row)
 
 
-## Always leave the player with something nearby to aim for.
+func _post(run_id: String, score: int, status: Label, button: Button) -> void:
+	button.disabled = true
+	status.text = "Sending score…"
+	var result := await Leaderboard.submit(run_id, score)
+	if is_queued_for_deletion():
+		return
+	button.disabled = false
+	if result.get("error") in ["offline", "rate_limited"]:
+		status.text = "Retry in a minute" if result.error == "rate_limited" else "Score not sent"
+		Kit.set_text(button, "Retry")
+		if button.pressed.is_connected(app.show_leaderboard):
+			button.pressed.disconnect(app.show_leaderboard)
+		button.pressed.connect(_post.bind(run_id, score, status, button), CONNECT_ONE_SHOT)
+		return
+	if not button.pressed.is_connected(app.show_leaderboard):
+		button.pressed.connect(app.show_leaderboard)
+	Kit.set_text(button, "Scores")
+	if result.has("error") or result.personal == null:
+		status.text = "Day ended" if result.get("error") in ["expired", "sunday_closed"] else "Unranked"
+	else:
+		status.text = "Rank #%d   /   Best %d" % [result.personal.rank, result.personal.score]
+
+
 func _next_goal() -> void:
 	var pick := {}
 	var why := ""
@@ -144,19 +162,6 @@ static func _full_game_unlocks() -> int:
 	return n
 
 
-func _watch() -> void:
-	if _claimed:
-		return
-	if await Ads.show_rewarded():
-		_claimed = true
-		Save.add_coins(_run.coins)
-		Save.flush()
-		_coin_label.text = str(int(_run.coins) * 2)
-		_double.disabled = true
-		Kit.set_text(_double, "Doubled!")
-		Sfx.play("unlock")
-
-
 func on_back() -> bool:
-	app.leave_results(app.show_menu)
+	app.show_menu()
 	return true

@@ -13,10 +13,15 @@ func _ready() -> void:
 	Save.save_path = "user://test_shots_%s%s.json" % [opt.part, opt.get("demo", "")]
 	Save.data = Save.defaults()
 	Save._sanitize()
+	if opt.has("price"):
+		Iap.store_required = true
+		var store := preload("res://tests/store.gd").new()
+		store.display_price = opt.price
+		add_child(store)
+		Iap._store = store
 	Save.data.settings.music = 0.0
 	Save.data.settings.sfx = 0.0
 	Sfx.apply_volumes()
-	Ads.auto_close_simulated = true
 	Device.nav = Device.pc
 	Kit.refresh_focus()
 	Save.data.settings.controls = opt.get("controls", "two")

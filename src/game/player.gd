@@ -36,12 +36,11 @@ var _foot_phase := 0.0
 var _squash := Vector2.ONE
 var _visual := Node2D.new()
 var _body := Sprite2D.new()
-var _hat := Sprite2D.new()
 var _shield := Sprite2D.new()
 var _pack := Node2D.new()
 var _flames: Array[Sprite2D] = []
 var _smoke_t := 0.0
-var _foot_color := Color.WHITE
+var foot_color := Color.WHITE
 var _corpse_spin := 0.0
 var _trail_colors: Array = []
 var _trail: PackedVector2Array = []
@@ -50,8 +49,8 @@ var _trail_t := 0.0
 
 func setup(g: Game) -> void:
 	game = g
-	char_id = Save.equipped("character").id
-	_foot_color = Save.equipped("character").foot
+	char_id = "pip" if game.ranked() else Save.equipped("character").id
+	foot_color = DB.find(DB.CHARACTERS, char_id).foot
 	z_index = 6
 	add_child(_visual)
 	_visual.add_child(_pack)
@@ -72,11 +71,12 @@ func setup(g: Game) -> void:
 	_visual.add_child(_body)
 	var hat: String = Save.equipped("hat").id
 	if hat != "none":
-		_hat.texture = DB.tex("hats/" + hat)
-		var s := 44.0 / _hat.texture.get_width()
-		_hat.scale = Vector2(s, s)
-		_hat.position.y = -24.0 - _hat.texture.get_height() * s * 0.38
-		_visual.add_child(_hat)
+		var sprite := Sprite2D.new()
+		sprite.texture = DB.tex("hats/" + hat)
+		var s := 44.0 / sprite.texture.get_width()
+		sprite.scale = Vector2(s, s)
+		sprite.position.y = -24.0 - sprite.texture.get_height() * s * 0.38
+		_visual.add_child(sprite)
 	_trail_colors = Save.equipped("trail").colors
 	_shield.texture = Art.ring()
 	_shield.modulate = Color("7fd8ff")
@@ -84,7 +84,7 @@ func setup(g: Game) -> void:
 	add_child(_shield)
 	if char_id == "wraps":
 		shields = 1
-	if char_id == "stitch":
+	if char_id == "stitch" and game.challenge.is_empty():
 		self_revives = 1
 
 
@@ -351,4 +351,4 @@ func _draw() -> void:
 		if floor_plat == null:
 			p.y += clampf(-vel.y * 0.012, -5.0, 5.0)
 		draw_circle(p, 7.5, Color(0, 0, 0, a))
-		draw_circle(p, 5.0, Color(_foot_color, a))
+		draw_circle(p, 5.0, Color(foot_color, a))

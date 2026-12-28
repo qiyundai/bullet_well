@@ -46,7 +46,7 @@ func tick(dt: float) -> void:
 	var d := p.position - position
 	var reach := 34.0 if is_coin() else 44.0
 	if is_coin():
-		var pull := 60.0 + 26.0 * Save.upgrade_level("magnet") + (420.0 if game.powers.has("magnet") else 0.0)
+		var pull := 60.0 + 26.0 * game.upgrade_level("magnet") + (420.0 if game.powers.has("magnet") else 0.0)
 		if p.alive and (pulled or d.length() < pull):
 			pulled = true
 			_vel = _vel.move_toward(d.normalized() * 1000.0, 5200.0 * dt)

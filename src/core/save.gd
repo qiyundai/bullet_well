@@ -7,11 +7,12 @@ signal achievement(data: Dictionary)
 
 const PATH := "user://profile.json"
 const DEMO_PATH := "user://demo.json"      # the demo never touches full-game progress
-const VERSION := 1
-const PLAY_GIFTS := [2, 5, 9]      # desktop: runs in a day that each earn a bonus gift
+const VERSION := 2
+const PLAY_GIFTS := [2, 5, 9]
 const KINDS := {"character": "CHARACTERS", "gun": "GUNS", "hat": "HATS", "trail": "TRAILS"}
 
 var data: Dictionary = {}
+var well_clock := Time.get_unix_time_from_system
 var save_path := PATH   # tests point this elsewhere
 
 
@@ -29,15 +30,15 @@ func _notification(what: int) -> void:
 
 static func defaults() -> Dictionary:
 	return {
-		"version": VERSION, "coins": 0, "xp": 0, "level": 1, "no_ads": false,
+		"version": VERSION, "coins": 0, "xp": 0, "level": 1, "daily_well_owned": false, "preview_guest": "",
 		"owned": {"character": ["pip"], "gun": ["blaster"], "hat": ["none"], "trail": ["none"]},
 		"equipped": {"character": "pip", "gun": "blaster", "hat": "none", "trail": "none"},
 		"seen": [], "upgrades": {}, "achievements": [],
 		"stats": {"best": 0, "biome": 0, "kills": 0, "close": 0, "trick": 0, "bosses": 0, "boss_kinds": 0,
 			"coins": 0, "runs": 0, "powerups": 0, "combo": 0, "dailies": 0, "missions": 0, "height": 0, "time": 0.0},
 		"bosses_beaten": [], "missions": [], "mission_serial": 0,
-		"daily": {"day": 0, "streak": 0, "challenge_day": 0, "challenge_best": 0, "challenge_won": 0, "ad_day": 0, "ad_count": 0,
-			"run_day": 0, "run_count": 0},
+		"daily": {"day": 0, "streak": 0, "challenge_day": 0, "challenge_best": 0, "challenge_won": 0,
+			"gifts_claimed": 0, "run_day": 0, "run_count": 0},
 		"settings": {"music": 0.7, "sfx": 0.9, "haptics": true, "shake": true, "flip_controls": false, "button_scale": 1.0, "controls": "", "thumb_response": 0.5, "one_response": 0.5, "left_hint": true, "fullscreen": true},
 		"tutorial_done": false, "last_score": 0,
 	}
@@ -50,7 +51,14 @@ func load_profile() -> void:
 			continue
 		var parser := JSON.new()
 		if parser.parse(FileAccess.get_file_as_string(path)) == OK and parser.data is Dictionary:
-			_merge(data, parser.data)
+			var profile: Dictionary = parser.data
+			_merge(data, profile)
+			if data.version == 1:
+				data.daily_well_owned = profile.get("no_ads") == true
+				var daily: Variant = profile.get("daily")
+				if daily is Dictionary and daily.get("ad_day") == data.daily.run_day and daily.get("ad_count") is float:
+					data.daily.gifts_claimed = int(daily.ad_count)
+				data.version = VERSION
 			break
 	_sanitize()
 
@@ -71,6 +79,7 @@ func _merge(into: Dictionary, from: Dictionary) -> void:
 
 
 func _sanitize() -> void:
+	data.daily.gifts_claimed = clampi(data.daily.gifts_claimed, 0, PLAY_GIFTS.size())
 	data.coins = maxi(0, data.coins)
 	data.level = maxi(1, data.level)
 	for kind: String in KINDS:
@@ -104,9 +113,9 @@ func flush() -> void:
 
 
 func reset_all() -> void:
-	var keep_no_ads: bool = data.no_ads
+	var keep_daily_well: bool = data.daily_well_owned
 	data = defaults()
-	data.no_ads = keep_no_ads
+	data.daily_well_owned = keep_daily_well
 	_sanitize()
 	flush()
 	coins_changed.emit()
@@ -345,57 +354,58 @@ func claim_daily() -> int:
 	return n
 
 
-func ad_gifts_left() -> int:
-	if int(data.daily.ad_day) != today():
-		data.daily.ad_day = today()
-		data.daily.ad_count = 0
-	return 3 - int(data.daily.ad_count)
-
-
 func runs_today() -> int:
 	if int(data.daily.run_day) != today():
 		data.daily.run_day = today()
 		data.daily.run_count = 0
+		data.daily.gifts_claimed = 0
 	return int(data.daily.run_count)
 
 
-## Desktop bonus gifts are earned by playing instead of by watching.
 func play_gift_ready() -> bool:
-	var left := ad_gifts_left()
-	return Device.pc and left > 0 and runs_today() >= int(PLAY_GIFTS[3 - left])
+	var runs := runs_today()
+	var claimed: int = data.daily.gifts_claimed
+	return claimed < PLAY_GIFTS.size() and runs >= PLAY_GIFTS[claimed]
 
 
-func claim_ad_gift() -> int:
-	if ad_gifts_left() <= 0 or (Device.pc and not play_gift_ready()):
+func claim_play_gift() -> int:
+	if not play_gift_ready():
 		return 0
-	data.daily.ad_count += 1
+	data.daily.gifts_claimed += 1
 	var n: int = 80 + int(data.level) * 5
 	add_coins(n)
 	flush()
 	return n
 
 
-## The same gun, perk and seed for everyone on a given day.
-func daily_challenge() -> Dictionary:
+func well_day() -> int:
+	return floori(float(well_clock.call()) / 86400.0)
+
+
+func free_sunday() -> bool:
+	return posmod(well_day() + Time.WEEKDAY_THURSDAY, 7) == Time.WEEKDAY_SUNDAY
+
+
+func daily_challenge(day: int = well_day()) -> Dictionary:
 	var rng := RandomNumberGenerator.new()
-	rng.seed = today() * 7919
+	rng.seed = day * 7919
 	var guns := DB.GUNS.filter(func(g: Dictionary) -> bool: return DB.available("gun", g.id))
 	return {
-		"seed": rng.randi(), "gun": guns[rng.randi() % guns.size()].id,
+		"day": day, "seed": rng.randi(), "gun": guns[rng.randi() % guns.size()].id,
 		"perk": DB.PERKS[rng.randi() % DB.PERKS.size()].id,
 		"event": DB.EVENTS.keys()[rng.randi() % DB.EVENTS.size()],
 		"goal": 40 + 10 * rng.randi_range(0, 5), "coins": 250,
 	}
 
 
-func finish_challenge(score: int) -> int:
-	var c := daily_challenge()
-	if int(data.daily.challenge_day) != today():
-		data.daily.challenge_day = today()
+func finish_challenge(score: int, day: int = well_day()) -> int:
+	var c := daily_challenge(day)
+	if int(data.daily.challenge_day) != day:
+		data.daily.challenge_day = day
 		data.daily.challenge_best = 0
 	data.daily.challenge_best = maxi(int(data.daily.challenge_best), score)
-	if score >= int(c.goal) and int(data.daily.challenge_won) != today():
-		data.daily.challenge_won = today()
+	if score >= int(c.goal) and int(data.daily.challenge_won) != day:
+		data.daily.challenge_won = day
 		add_coins(int(c.coins))
 		flush()
 		return int(c.coins)

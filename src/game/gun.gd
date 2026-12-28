@@ -108,4 +108,4 @@ func _draw() -> void:
 	for i in 6:
 		draw_circle(Vector2(46.0 + i * 20.0, 0), 2.4 + _pulse, c)
 	draw_circle(Vector2(-6, 0), 7.0, Color.BLACK)
-	draw_circle(Vector2(-6, 0), 4.6, Save.equipped("character").foot)
+	draw_circle(Vector2(-6, 0), 4.6, game.player.foot_color)

@@ -1,13 +1,16 @@
 class_name ChallengeScreen extends Page
 
 
+var _actions := Kit.vbox(10)
+
+
 func _init(a: App) -> void:
 	super(a, "Daily Well")
 	var c := Save.daily_challenge()
-	var won: bool = int(Save.data.daily.challenge_won) == Save.today()
-	var best: int = Save.data.daily.challenge_best if int(Save.data.daily.challenge_day) == Save.today() else 0
-	body.add_child(Kit.label("A new set of rules every day. No revives, unlimited tries.", 23, Kit.MUTED, false, true))
-	# Wide: rules on the left, the goal and Play on the right.
+	var won: bool = int(Save.data.daily.challenge_won) == c.day
+	var best: int = Save.data.daily.challenge_best if int(Save.data.daily.challenge_day) == c.day else 0
+	var info := "Free Sunday  /  Ends at 00:00 UTC" if Save.free_sunday() else "Unlimited tries. No revives."
+	body.add_child(Kit.centered(Kit.label(info, 23, Kit.GOLD if Save.free_sunday() else Kit.MUTED, false, true)))
 	var rules: Container = body
 	var goal: Container = body
 	if a.wide():
@@ -53,7 +56,30 @@ func _init(a: App) -> void:
 		goal.add_child(Kit.spacer())
 	else:
 		body.add_child(Kit.spacer())
-	var b := Kit.button("PLAY", "yellow", func() -> void: app.start_run(c), "ui/play", 44)
-	b.custom_minimum_size.y = 120
-	goal.add_child(b)
-	first = b
+	goal.add_child(_actions)
+	Iap.changed.connect(_refresh_actions)
+	_refresh_actions()
+
+
+func _refresh_actions() -> void:
+	clear(_actions)
+	if Iap.daily_available():
+		var play := Kit.button("PLAY", "yellow", func() -> void: app.start_run(Save.daily_challenge()), "ui/play", 44)
+		play.custom_minimum_size.y = 120
+		_actions.add_child(play)
+		if Leaderboard.enabled():
+			_actions.add_child(Kit.button("Global scores", "blue", app.show_leaderboard, "ui/trophy", 28))
+		first = play
+		return
+	_actions.add_child(Kit.centered(Kit.label("Free Sundays (UTC)  /  Unlock every day", 22, Kit.CREAM, false, true)))
+	if Iap.busy:
+		var checking := Kit.button("Checking store…", "dark", Callable(), "ui/lock", 28)
+		checking.disabled = true
+		first = checking
+	elif Iap.available():
+		first = Kit.button("Unlock  %s" % Iap.price, "yellow", Iap.buy, "ui/lock", 32)
+	else:
+		first = Kit.button("Retry store", "blue", Iap.start, "ui/retry", 28)
+	_actions.add_child(first)
+	if Iap.can_restore():
+		_actions.add_child(Kit.button("Restore purchase", "dark", Iap.restore, "", 24))

@@ -5,7 +5,6 @@ const WIDE_LEDGE_Y := 0.731
 
 var _logo: TextureRect
 var _bg: TextureRect
-var _no_ads: Button
 
 
 func _init(a: App) -> void:
@@ -59,19 +58,9 @@ func _init(a: App) -> void:
 	if Save.daily_ready() or Save.play_gift_ready():
 		Kit.badge(gift)
 	left.add_child(gift)
-	var daily := Kit.icon_button("ui/calendar", func() -> void: app.set_screen(ChallengeScreen.new(app)), "dark", 92)
-	if int(Save.data.daily.challenge_won) != Save.today() and Save.data.stats.runs >= 3:
-		Kit.badge(daily)
+	var daily := Kit.icon_button("ui/calendar", app.show_daily, "dark", 92)
+	_daily_badge(daily)
 	left.add_child(daily)
-	_no_ads = Kit.icon_button("ui/video", Iap.buy, "purple", 92)
-	_no_ads.get_node("Row").visible = false
-	var na := Kit.centered(Kit.label("NO\nADS", 22, Color.WHITE))
-	na.set_anchors_preset(Control.PRESET_FULL_RECT)
-	na.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
-	_no_ads.add_child(na)
-	_no_ads.visible = Iap.available()
-	Iap.changed.connect(_on_iap)
-	left.add_child(_no_ads)
 	side.add_child(Kit.expand(Control.new()))
 	side.add_child(left)
 	body.add_child(side)
@@ -162,10 +151,9 @@ func _build_wide(hero: HeroView) -> void:
 	first = Kit.button("PLAY", "yellow", func() -> void: app.start_run(), "ui/play", 52)
 	first.custom_minimum_size.y = 136
 	side.add_child(first)
-	var daily := Kit.button("Daily Well", "blue", func() -> void: app.set_screen(ChallengeScreen.new(app)), "ui/calendar", 30)
+	var daily := Kit.button("Daily Well", "blue", app.show_daily, "ui/calendar", 30)
 	daily.custom_minimum_size.y = 88
-	if int(Save.data.daily.challenge_won) != Save.today() and Save.data.stats.runs >= 3:
-		Kit.badge(daily)
+	_daily_badge(daily)
 	side.add_child(daily)
 	var grid := cards(3)
 	for item: Array in [
@@ -208,8 +196,20 @@ func _ready() -> void:
 	_logo.create_tween().tween_property(_logo, "scale", Vector2.ONE, 0.45).set_trans(Tween.TRANS_BACK).set_ease(Tween.EASE_OUT)
 
 
-func _on_iap() -> void:
-	_no_ads.visible = Iap.available()
+func _daily_badge(daily: Button) -> void:
+	if not Iap.daily_available():
+		var lock := Kit.icon("ui/lock", 40)
+		lock.size = lock.custom_minimum_size
+		daily.add_child(lock)
+		lock.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT, Control.PRESET_MODE_KEEP_SIZE)
+		lock.position += Vector2(7, 6)
+		Iap.changed.connect(_refresh_lock.bind(lock))
+	elif int(Save.data.daily.challenge_won) != Save.well_day() and (Save.free_sunday() or Save.data.stats.runs >= 3):
+		Kit.badge(daily)
+
+
+func _refresh_lock(lock: TextureRect) -> void:
+	lock.visible = not Iap.daily_available()
 
 
 static func _new_items(kinds: Array) -> int:

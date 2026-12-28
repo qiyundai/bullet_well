@@ -173,29 +173,26 @@ func _ready() -> void:
 	ok(Save.daily_ready() and Save.claim_daily() == 50 and not Save.daily_ready() and Save.claim_daily() == 0, "daily once")
 	Save.data.daily.day -= 5
 	ok(Save.claim_daily() == 75, "streak survives a gap")
-	ok(Save.claim_ad_gift() > 0 and Save.claim_ad_gift() > 0 and Save.claim_ad_gift() > 0 and Save.claim_ad_gift() == 0, "three ad gifts")
+	ok(Save.claim_play_gift() == 0, "no bonus before playing")
+	for i in range(1, 11):
+		Save.commit_run(run_of())
+		ok(Save.play_gift_ready() == (i in Save.PLAY_GIFTS), "gift threshold %d" % i)
+		ok((Save.claim_play_gift() > 0) == (i in Save.PLAY_GIFTS), "earned gift %d" % i)
+		ok(Save.claim_play_gift() == 0, "gift paid once")
+	Save.data.daily.run_day -= 1
+	ok(Save.runs_today() == 0 and Save.data.daily.gifts_claimed == 0, "next day clears bonuses")
 	var c := Save.daily_challenge()
 	ok(c == Save.daily_challenge(), "challenge is stable")
 	ok(Save.finish_challenge(0) == 0 and Save.finish_challenge(500) == 250 and Save.finish_challenge(500) == 0, "challenge pays once")
-	# Ads pacing
-	fresh()
-	Ads.auto_close_simulated = true
-	Save.data.stats.runs = 2
-	for i in 5: Ads.count_run()
-	ok(not Ads.interstitial_due(), "no ads for new players")
-	Save.data.stats.runs = 10
-	ok(Ads.interstitial_due(), "due")
-	await Ads.maybe_interstitial()
-	for i in 5: Ads.count_run()
-	ok(not Ads.interstitial_due(), "time gap respected")
-	Ads._last_ad = -10000.0
-	Save.data.no_ads = true
-	ok(not Ads.interstitial_due(), "remove ads works")
-	ok(Ads.rewarded_ready() and await Ads.show_rewarded(), "rewards stay available")
-	ok(not get_tree().paused, "unpaused after ads")
-	Save.data.coins = 5
+	f = FileAccess.open(Save.save_path, FileAccess.WRITE)
+	f.store_string(JSON.stringify({"version": 1, "no_ads": true, "coins": 5,
+		"daily": {"run_day": Save.today(), "run_count": 2, "ad_day": Save.today(), "ad_count": 1}}))
+	f.close()
+	Save.load_profile()
+	ok(Save.data.daily_well_owned and Save.data.coins == 5 and not Save.play_gift_ready(), "migrate purchase and claimed gift")
 	Save.reset_all()
-	ok(Save.data.no_ads and Save.data.coins == 0, "reset keeps purchase")
+	Save.load_profile()
+	ok(Save.data.daily_well_owned and Save.data.coins == 0, "reset keeps lifetime purchase")
 	demo_checks()
 	print("unit done, fails=", fails)
 	get_tree().quit(fails)

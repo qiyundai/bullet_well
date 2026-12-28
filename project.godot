@@ -24,8 +24,8 @@ config/icon="res://assets/brand/icon_512.png"
 
 Save="*res://src/core/save.gd"
 Sfx="*res://src/core/sfx.gd"
-Ads="*res://src/core/ads.gd"
 Iap="*res://src/core/iap.gd"
+Leaderboard="*res://src/core/leaderboard.gd"
 GodotIapPlugin="*res://addons/godot-iap/godot_iap.gd"
 
 [display]
@@ -42,7 +42,7 @@ window/size/window_height_override.pc=720
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/admob/plugin.cfg", "res://addons/godot-iap/plugin.cfg")
+enabled=PackedStringArray("res://addons/godot-iap/plugin.cfg")
 
 [gui]
 

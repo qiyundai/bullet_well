@@ -1,0 +1,15 @@
+{
+  "name": "bullet-well-daily",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "wrangler dev --local --ip 127.0.0.1 --port 8787 --var GUEST_PREVIEW:1",
+    "dev:sunday": "wrangler dev test/sunday-worker.js --env sunday --local --ip 127.0.0.1 --port 8787",
+    "migrate:sunday": "wrangler d1 migrations apply DB --env sunday --local",
+    "migrate": "wrangler d1 migrations apply DB --local",
+    "test": "node --test test/*.test.js"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

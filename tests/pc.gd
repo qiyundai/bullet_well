@@ -87,7 +87,7 @@ func _ready() -> void:
 	await wait(0.3)
 	ok(app.wide(), "wide layout, view %s" % app.view_size())
 	ok(focus_text() == "PLAY", "Play has the focus")
-	ok(not Ads.rewarded_ready() and not Ads.interstitial_due(), "no ads")
+	ok(Iap.daily_available() and not Iap.available(), "desktop daily requires no store")
 	# Reach every control on every page
 	for m: Array in [["menu", func() -> Screen: return MenuScreen.new(app)], ["blobs", func() -> Screen: return CollectionScreen.new(app, "character")], ["guns", func() -> Screen: return CollectionScreen.new(app, "gun")],
 			["upgrades", func() -> Screen: return UpgradeScreen.new(app)], ["missions", func() -> Screen: return MissionScreen.new(app)], ["trophies", func() -> Screen: return TrophyScreen.new(app)],
@@ -163,7 +163,7 @@ func _ready() -> void:
 	await wait(0.3)
 	await tap_pad(JOY_BUTTON_DPAD_RIGHT)
 	await tap_pad(JOY_BUTTON_A)
-	ok(app._overlay == null and g.perks.size() == 1, "pad picks a perk")
+	ok(app._overlay == null and g.run.perks == 1, "pad picks a perk")
 	# Revive costs coins
 	g._next_perk = 9999
 	g.bonus_score = 40
@@ -192,7 +192,7 @@ func _ready() -> void:
 	await wait(2.3)
 	ok(app._overlay is ResultScreen, "no revive offer when broke")
 	# Gifts for playing
-	ok(Save.runs_today() == 2 and Save.play_gift_ready() and Save.claim_ad_gift() > 0 and Save.claim_ad_gift() == 0, "gift after two runs, next one waits")
+	ok(Save.runs_today() == 2 and Save.play_gift_ready() and Save.claim_play_gift() > 0 and Save.claim_play_gift() == 0, "gift after two runs, next one waits")
 	# Resize mid-run
 	app.start_run()
 	await wait(0.1)

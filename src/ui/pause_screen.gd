@@ -35,7 +35,7 @@ func _init(a: App) -> void:
 	if not Device.pc and TouchControls.scheme() != "buttons":
 		box.add_child(ResponseDial.new())
 	action("Resume", "yellow", app.resume, "ui/play", 36)
-	var restart := action("Restart", "blue", func() -> void: app.start_run(g.challenge), "ui/retry")
+	var restart := action("Scores", "blue", app.show_leaderboard, "ui/trophy") if g.ranked() else action("Restart", "blue", app.start_run.bind(g.challenge), "ui/retry")
 	var leave := action("Quit", "dark", app.show_menu, "ui/home")
 	if a.wide():
 		var pair := Kit.hbox(16)

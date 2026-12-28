@@ -86,7 +86,9 @@ void fragment(){ float d = distance(UV * view, at); COLOR = vec4(0.02, 0.01, 0.0
 			_banner_tween.kill()
 		_banner.modulate.a = 0.0)
 
-	if not Save.data.tutorial_done:
+	if game.ranked():
+		show_banner("RANKED", "Daily Well", Kit.GOLD)
+	elif not Save.data.tutorial_done:
 		_hint = Kit.centered(Kit.label("", 30, Color.WHITE, false, true))
 		_hint.add_theme_constant_override("outline_size", 14)
 		_hint.add_theme_color_override("font_outline_color", Color.BLACK)
@@ -247,7 +249,7 @@ func _process(_dt: float) -> void:
 		_place.text = game.biome.name
 	_combo.text = "x%d" % game.combo if game.combo > 1 else ""
 	_combo_bar.visible = game.combo > 1
-	_combo_bar.value = game.combo_left / (Game.COMBO_TIME + 0.5 * Save.upgrade_level("nerve"))
+	_combo_bar.value = game.combo_left / (Game.COMBO_TIME + 0.5 * game.upgrade_level("nerve"))
 	_boss_box.visible = game.boss != null and game.boss.alive
 	if _boss_box.visible:
 		_boss_name.text = DB.BOSSES[game.boss.id].name

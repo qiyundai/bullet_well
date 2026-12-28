@@ -11,7 +11,10 @@ func wait(s: float) -> void:
 	await get_tree().create_timer(s, true).timeout
 
 func press(text: String) -> bool:
-	for n: Node in app.find_children("*", "Button", true, false):
+	var active := app._overlay if app._overlay != null else app._screen
+	if active == null:
+		return false
+	for n: Node in active.find_children("*", "Button", true, false):
 		var l := n.get_node_or_null("Row/Text")
 		if l != null and l.text == text and not n.is_queued_for_deletion() and not n.disabled:
 			n.pressed.emit()
@@ -51,7 +54,6 @@ func _ready() -> void:
 	Save.save_path = "user://test_flow.json"
 	Save.data = Save.defaults()
 	Save._sanitize()
-	Ads.auto_close_simulated = true
 	app = App.new()
 	app._live = true      # as when launched for real; _ready sets it again from the scene file
 	app.scene_file_path = "res://src/main.tscn"
@@ -178,9 +180,11 @@ func _ready() -> void:
 	app._go_back()
 	await wait(0.05)
 	ok(app._overlay == null and app.game.ticking, "back resumes")
-	# Perk offer
+	Save.data.coins = 500
 	app.game.offer_perks()
 	ok(app._overlay is PerkScreen and not app.game.ticking, "perk offer stops the run")
+	await wait(0.45)
+	ok(press("Reroll  40") and Save.data.coins == 460, "reroll spends earned coins")
 	await wait(0.45)
 	(app._overlay as PerkScreen)._pick("boots")
 	ok(app.game.perk("boots") == 1 and app.game.ticking, "perk applies")
@@ -191,7 +195,8 @@ func _ready() -> void:
 	kill_player()
 	await wait(1.5)
 	ok(app._overlay is ReviveScreen, "revive offered")
-	ok(press("Revive"), "revive button")
+	var cost := app.game.revive_cost()
+	ok(press("Revive  %d" % cost) and Save.data.coins == 460 - cost, "revive costs coins")
 	await wait(0.2)
 	ok(app.game.player.alive and app.game.ticking and app._overlay == null, "revived")
 	await wait(0.2)
@@ -199,10 +204,7 @@ func _ready() -> void:
 	kill_player()
 	await wait(1.5)
 	ok(app._overlay is ResultScreen, "only one revive")
-	var coins: int = Save.data.coins
-	ok(press("Double coins"), "double button")
-	await wait(0.1)
-	ok(Save.data.coins == coins + 25 and not press("Double coins"), "doubles once")
+	ok(not press("Double coins"), "no video reward on results")
 	ok(Save.data.stats.runs == 1 and Save.data.stats.best >= 40, "run saved")
 	ok(press("Again"), "again button")
 	await wait(0.2)
@@ -217,8 +219,35 @@ func _ready() -> void:
 		await get_tree().process_frame
 		app._go_back()
 		ok(app._screen is MenuScreen, "back from %s" % s[0])
-	# Daily challenge has no revive
+	Iap.store_required = true
+	Save.well_clock = func() -> int: return Time.get_unix_time_from_datetime_string("2026-12-26T23:59:59")
+	Iap.refresh_day()
 	app.start_run(Save.daily_challenge())
+	ok(app.game == null and app._screen is ChallengeScreen and not press("PLAY"), "locked daily previews rules")
+	ok(press("Retry store") and not Iap.daily_available(), "no store never grants ownership")
+	Save.well_clock = func() -> int: return Time.get_unix_time_from_datetime_string("2026-12-27T00:00:00")
+	Iap.refresh_day()
+	ok(Iap.daily_available() and Leaderboard.endpoint() == Leaderboard.SUNDAY_URL, "Sunday opens the public board without a key")
+	ok(press("PLAY") and app.game != null and not Save.data.daily_well_owned, "free Sunday play without a store")
+	var sunday := app.game.challenge
+	app.show_daily()
+	Save.well_clock = func() -> int: return Time.get_unix_time_from_datetime_string("2026-12-27T23:59:59")
+	ok(Save.daily_challenge() == sunday and Leaderboard.enabled(), "Sunday seed remains stable until midnight UTC")
+	Save.well_clock = func() -> int: return Time.get_unix_time_from_datetime_string("2026-12-28T00:00:00")
+	Iap.refresh_day()
+	ok(not press("PLAY") and not Leaderboard.enabled(), "Monday relocks active Sunday screen")
+	app.start_run(sunday)
+	ok(app.game == null and not Save.data.daily_well_owned, "Sunday retry cannot carry over to Monday")
+	var store := preload("res://tests/store.gd").new()
+	add_child(store)
+	Iap._store = store
+	await Iap.start()
+	ok(press("Unlock  $2.99") and store.requests.size() == 1, "localized price opens checkout")
+	store.purchase_updated.emit({"productId": Iap.PRODUCT, "purchaseState": "purchased"})
+	Save.data.owned.character.append("stitch")
+	Save.data.equipped.character = "stitch"
+	ok(press("PLAY") and not app.game.challenge.is_empty(), "unlock enables Daily Well")
+	ok(app.game.player.self_revives == 0, "Daily Well disables Stitch’s extra life")
 	app.game._next_perk = 9999
 	app.game.bonus_score = 200
 	await wait(0.05)
@@ -228,13 +257,9 @@ func _ready() -> void:
 	kill_player()
 	await wait(1.6)
 	ok(app._overlay is ResultScreen, "daily skips revive")
-	ok(int(Save.data.daily.challenge_won) == Save.today(), "daily win paid")
-	# Interstitial when due
-	Save.data.stats.runs = 20
-	Ads._runs_since_ad = 9
-	Ads._last_ad = -10000.0
-	press("Again")
+	ok(int(Save.data.daily.challenge_won) == Save.well_day(), "daily win paid")
+	ok(press("Again"), "retry Daily Well")
 	await wait(0.2)
-	ok(Ads._runs_since_ad == 0 and app.game != null and not get_tree().paused, "ad shows between runs, then play resumes")
+	ok(not app.game.challenge.is_empty() and not get_tree().paused, "immediate daily restart")
 	print("flow done, fails=", fails)
 	get_tree().quit(fails)

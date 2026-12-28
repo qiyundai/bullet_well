@@ -16,10 +16,10 @@ Bullet Well is a fast, one-more-try climber where you aim by moving: run right a
 - 16 blobs with their own talents, plus hats and trails
 - 16 perks to combine in every run
 - Surprise events: blackouts, moon gravity, coin rain
-- Daily challenges, missions and 38 trophies
+- Missions, daily gifts and 38 trophies
 
-Short runs, two thumbs, no waiting. Plays offline.
+Play endless mode for free, with no ads. Regular runs work offline.
 
-Contains ads. An optional one-time purchase removes the ads between runs.
+Daily Well is free every Sunday (UTC). Take on the day's gun, perk and event with unlimited attempts and no revives. Go online to compete on the Sunday leaderboard without signing up. One optional purchase unlocks Daily Well for the rest of the week, every week.
 
 **Keywords (Apple, max 100):** climb,arcade,jump,endless,ricochet,platformer,roguelite,dodge,blob,casual,offline,boss

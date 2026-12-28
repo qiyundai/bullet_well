@@ -86,7 +86,6 @@ func _jump_side(p: Vector2) -> bool:
 	return scheme() == "two" and (p.x > size.x * 0.5) != bool(Save.setting("flip_controls"))
 
 
-## The system may keep the "finger lifted" event to itself when another app or an ad takes over.
 func _notification(what: int) -> void:
 	if what in [NOTIFICATION_APPLICATION_FOCUS_OUT, NOTIFICATION_APPLICATION_PAUSED] and is_instance_valid(game) and game.thumb != null:
 		game.thumb.clear()

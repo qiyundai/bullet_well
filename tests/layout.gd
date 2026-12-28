@@ -17,9 +17,14 @@ func _ready() -> void:
 		var kv := a.split("=", true, 1)
 		opt[kv[0]] = kv[1]
 	Device.pc = opt.edition == "pc"
+	Iap.store_required = not Device.pc
+	if Iap.store_required:
+		var store := preload("res://tests/store.gd").new()
+		store.display_price = "CA$3.99"
+		add_child(store)
+		Iap._store = store
 	Device.demo = opt.get("demo", "") == "1"
 	Save.save_path = "user://test_layout_%s_%s_%s_%s.json" % [opt.get("demo", "0"), opt.edition, opt.shape, opt.part]
-	Ads.auto_close_simulated = true
 	Engine.time_scale = 6.0
 	for s: Vector2i in SHAPES[opt.edition]:
 		shape = "%dx%d" % [s.x, s.y]
@@ -52,6 +57,9 @@ func wait(s: float) -> void:
 func fill(rich: bool) -> void:
 	Save.data = Save.defaults()
 	Save._sanitize()
+	if Iap.store_required:
+		Iap._store.purchases = [{"product_id": Iap.PRODUCT, "purchase_state": Iap.Types.PurchaseState.PURCHASED}] if rich else []
+		Save.data.daily_well_owned = rich
 	Save.data.settings.music = 0.0
 	Save.data.settings.sfx = 0.0
 	Save.data.settings.fullscreen = false
@@ -193,7 +201,7 @@ func in_run() -> void:
 		await look("demo complete", 1.2)
 		if opt.out != "":
 			get_viewport().get_texture().get_image().save_png(opt.out + "/demo_complete_%s.png" % shape)
-	app.set_overlay(ConfirmScreen.new(app, "Erase everything?", "Coins, unlocks and records will be gone for good. A Remove Ads purchase stays.", "Erase", func() -> void: pass))
+	app.set_overlay(ConfirmScreen.new(app, "Erase everything?", "Coins, unlocks and records will be gone for good. Your Daily Well purchase stays.", "Erase", func() -> void: pass))
 	await look("confirm")
 	app.set_overlay(null)
 
@@ -251,11 +259,13 @@ func look(where: String, settle := 0.35) -> void:
 		if why == "" and (g.position.x < 2.0 or g.end.x > view.size.x - 2.0 or (not scrolled and (g.position.y < 0.0 or g.end.y > view.size.y))):
 			why = "off screen: %s in %s" % [g, view.size]
 		g = g.intersection(clip)
-		if why == "" and g.has_area():
+		var inner := g.grow(-4.0)
+		if why == "" and inner.has_area():
 			for o: Array in boxes:
-				if o[1].grow(-4.0).intersects(g.grow(-4.0)) and l.modulate.a > 0.1 and not is_popup(l) and not is_popup(o[0]):
+				if o[1].intersects(inner) and l.modulate.a > 0.1 and not is_popup(l) and not is_popup(o[0]):
 					why = "covers \"%s\"" % o[0].text
-		boxes.append([l, g])
+		if inner.has_area():
+			boxes.append([l, inner])
 		if why != "":
 			var sig := "%s|%s|%s" % [shape, where.get_slice(" ", 0), l.text]
 			if not seen.has(sig):

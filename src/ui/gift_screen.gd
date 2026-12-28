@@ -1,5 +1,4 @@
 class_name GiftScreen extends Page
-## Daily reward track plus a few optional ad gifts.
 
 
 func _init(a: App) -> void:
@@ -48,21 +47,8 @@ func _fill() -> void:
 	list.add_child(Kit.spacer(12))
 
 	list.add_child(Kit.label("Bonus gifts", 30, Kit.CREAM, true))
-	var left := Save.ad_gifts_left()
-	if Device.pc:
-		_play_gifts(3 - left)
-		return
-	list.add_child(Kit.label("Watch a short video for coins. %d left today." % left, 21, Kit.MUTED, false, true))
-	var b := Kit.button("+%d" % (80 + int(Save.data.level) * 5), "blue", _watch, "ui/video", 30)
-	b.disabled = left <= 0 or not Ads.rewarded_ready()
-	list.add_child(b)
-	if left > 0 and not Ads.rewarded_ready():
-		list.add_child(Kit.centered(Kit.label("No video available right now", 20, Kit.MUTED)))
-
-
-## Desktop: three gifts a day for playing.
-func _play_gifts(claimed: int) -> void:
 	var runs := Save.runs_today()
+	var claimed: int = Save.data.daily.gifts_claimed
 	list.add_child(Kit.label("Earned by playing. They reset every day.", 21, Kit.MUTED))
 	var grid := cards(3)
 	list.add_child(grid)
@@ -76,17 +62,9 @@ func _play_gifts(claimed: int) -> void:
 			v.add_child(Kit.centered(Kit.label("Taken", 24, Kit.MUTED)))
 		elif i == claimed and runs >= goal:
 			v.add_child(Kit.button("+%d" % (80 + int(Save.data.level) * 5), "green", func() -> void:
-				app.toast("pickups/coin", "+%d coins" % Save.claim_ad_gift(), "")
+				app.toast("pickups/coin", "+%d coins" % Save.claim_play_gift(), "")
 				_fill(), "pickups/coin", 26))
 		else:
 			v.add_child(Kit.centered(Kit.label("%d / %d" % [mini(runs, goal), goal], 24, Kit.MUTED)))
 		p.add_child(v)
 		grid.add_child(p)
-
-
-func _watch() -> void:
-	if await Ads.show_rewarded():
-		var c := Save.claim_ad_gift()
-		app.toast("pickups/coin", "+%d coins" % c, "")
-	if is_inside_tree():
-		_fill()

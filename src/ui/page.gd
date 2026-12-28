@@ -10,7 +10,6 @@ func _init(a: App, title: String, wide_column := 1440.0) -> void:
 	wallpaper()
 	frame()
 	header(title, a.show_menu)
-	list = VBoxContainer.new()
 
 
 func on_back() -> bool:

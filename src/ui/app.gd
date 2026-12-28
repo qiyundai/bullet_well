@@ -30,6 +30,7 @@ func _ready() -> void:
 		add_child(l)
 	Save.achievement.connect(func(a: Dictionary) -> void: toast("ui/trophy", a.name, "+%d coins" % int(a.coins)))
 	Iap.message.connect(func(t: String) -> void: toast("ui/bag", t, ""))
+	Iap.well_day_changed.connect(_refresh_well)
 	_live = scene_file_path != ""
 	if Device.demo:
 		get_window().title = "Bullet Well Demo"
@@ -48,9 +49,7 @@ func _ready() -> void:
 	show_menu()
 	if _live and not Device.pc and Save.setting("controls") == "":
 		set_overlay(ControlsScreen.new(self))
-	await get_tree().create_timer(0.8).timeout
-	Ads.start()
-	Iap.start()
+	Iap.start.call_deferred()
 
 
 func _notification(what: int) -> void:
@@ -214,6 +213,30 @@ func show_menu() -> void:
 	set_screen(MenuScreen.new(self))
 
 
+func _refresh_well() -> void:
+	if _screen is ChallengeScreen or _screen is LeaderboardScreen:
+		show_daily()
+	elif _screen is MenuScreen:
+		set_screen(MenuScreen.new(self))
+
+
+func show_daily() -> void:
+	end_game()
+	set_overlay(null)
+	Sfx.music("brick")
+	set_screen(ChallengeScreen.new(self))
+
+
+func show_leaderboard() -> void:
+	if not Leaderboard.enabled():
+		show_daily()
+		return
+	end_game()
+	set_overlay(null)
+	Sfx.music("brick")
+	set_screen(LeaderboardScreen.new(self))
+
+
 func end_game() -> void:
 	if hud != null:
 		hud.queue_free()
@@ -225,6 +248,12 @@ func end_game() -> void:
 
 func start_run(challenge := {}) -> void:
 	if _transitioning:
+		return
+	if challenge.has("run_id") and (not Leaderboard.enabled() or game != null):
+		show_leaderboard()
+		return
+	if not challenge.is_empty() and (not Iap.daily_available() or (not challenge.has("run_id") and challenge.day != Save.well_day())):
+		show_daily()
 		return
 	_transitioning = true
 	set_overlay(null)
@@ -242,7 +271,7 @@ func start_run(challenge := {}) -> void:
 
 
 func _on_died(cause: String, can_revive: bool) -> void:
-	if can_revive and game.score >= 12 and (Save.data.coins >= game.revive_cost() if Device.pc else Ads.rewarded_ready()):
+	if can_revive and game.score >= 12 and Save.data.coins >= game.revive_cost():
 		set_overlay(ReviveScreen.new(self, cause))
 	else:
 		finish_run()
@@ -257,22 +286,11 @@ func revive() -> void:
 func finish_run() -> void:
 	var run := game.summary()
 	var won := 0
-	if not game.challenge.is_empty():
-		won = Save.finish_challenge(run.score)
+	if not game.challenge.is_empty() and not game.ranked():
+		won = Save.finish_challenge(run.score, game.challenge.day)
 	Save.data.tutorial_done = Save.data.tutorial_done or run.score >= 10
 	var outcome := Save.commit_run(run)
-	Ads.count_run()
 	set_overlay(ResultScreen.new(self, run, outcome, won))
-
-
-## Leaves the results page, showing an ad first when one is due.
-func leave_results(next: Callable) -> void:
-	if _transitioning:
-		return
-	_transitioning = true
-	await Ads.maybe_interstitial()
-	_transitioning = false
-	next.call()
 
 
 func pause() -> void:

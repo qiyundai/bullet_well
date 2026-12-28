@@ -1,0 +1,50 @@
+{
+  "name": "bullet-well-daily",
+  "main": "src/index.js",
+  "compatibility_date": "2026-01-01",
+  "workers_dev": false,
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "bullet-well-daily",
+      "database_id": "00000000-0000-0000-0000-000000000001"
+    }
+  ],
+  "env": {
+    "sunday": {
+      "name": "bullet-well-sunday",
+      "workers_dev": true,
+      "preview_urls": false,
+      "vars": { "SUNDAY_ONLY": "1" },
+      "ratelimits": [
+        {
+          "name": "REQUEST_LIMIT",
+          "namespace_id": "862471",
+          "simple": { "limit": 60, "period": 60 }
+        }
+      ],
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "bullet-well-sunday",
+          "database_id": "06afa9eb-e602-46a3-8a0a-532f2b6d6c38"
+        }
+      ],
+      "triggers": { "crons": ["15 0 * * *"] }
+    },
+    "preview": {
+      "name": "bullet-well-daily-preview",
+      "workers_dev": true,
+      "preview_urls": false,
+      "vars": { "PRIVATE_PREVIEW": "1" },
+      "d1_databases": [
+        {
+          "binding": "DB",
+          "database_name": "bullet-well-daily-preview",
+          "database_id": "3fe4602e-6812-457f-8f9c-a8fda556ec33"
+        }
+      ],
+      "triggers": { "crons": ["15 0 * * *"] }
+    }
+  }
+}

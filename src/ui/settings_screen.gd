@@ -1,6 +1,6 @@
 class_name SettingsScreen extends Page
 
-const CREDITS := "Made with Godot Engine.\nDrawn with help from OpenAI Codex.\nFonts: Frijole (OFL), Kenney Future (CC0).\nAds: AdMob plugin by Poing Studios (MIT).\nPurchases: godot-iap (MIT)."
+const CREDITS := "Made with Godot Engine.\nDrawn with help from OpenAI Codex.\nFonts: Frijole (OFL), Kenney Future (CC0).\nPurchases: godot-iap (MIT)."
 
 
 var _grid: GridContainer
@@ -41,12 +41,8 @@ func _fill() -> void:
 			_grid.add_child(p)
 		else:
 			_slider("Button size", "ui/gear", "button_scale", 0.75, 1.35)
-	if Iap.available():
-		_grid.add_child(_wide("Remove ads  %s" % Iap.price, "purple", Iap.buy))
 	if Iap.can_restore():
-		_grid.add_child(_wide("Restore purchase", "dark", Iap.restore))
-	if Ads.privacy_options_required():
-		_grid.add_child(_wide("Ad privacy choices", "dark", Ads.show_privacy_options))
+		_grid.add_child(_wide("Restore Daily Well", "dark", Iap.restore))
 	if ReleaseConfig.PRIVACY_URL != "":
 		_grid.add_child(_wide("Privacy policy", "dark", func() -> void: OS.shell_open(ReleaseConfig.PRIVACY_URL)))
 	if ReleaseConfig.SUPPORT_EMAIL != "":
@@ -138,7 +134,7 @@ func _controls() -> void:
 
 
 func _confirm_erase() -> void:
-	app.set_overlay(ConfirmScreen.new(app, "Erase everything?", "Coins, unlocks and records will be gone for good.%s" % ("" if Device.pc else " A Remove Ads purchase stays."), "Erase", func() -> void:
+	app.set_overlay(ConfirmScreen.new(app, "Erase everything?", "Coins, unlocks and records will be gone for good.%s" % (" Your Daily Well purchase stays." if Save.data.daily_well_owned else ""), "Erase", func() -> void:
 		Save.reset_all()
 		Sfx.apply_volumes()
 		app.show_menu()))

@@ -2,7 +2,7 @@
 
 A one-more-try climbing game for PC, iOS and Android, made with Godot 4.7. Your gun hangs loose in your hand, fires by itself, and every bullet bounces. You aim by moving.
 
-- `src/core` save data, ads, purchases, sound. `src/data/db.gd` holds every biome, gun, character, perk, price and goal: most balancing happens there.
+- `src/core` save data, purchases, sound. `src/data/db.gd` holds every biome, gun, character, perk, price and goal: most balancing happens there.
 - `src/game` one run: player, gun, bullets, enemies, bosses, level generation.
 - `src/ui` menus, HUD and touch controls, built in code.
 - `tools` rebuilds art slices (`build_assets.py`, then `build_effects.py` for shots, blasts and boss faces), icons and audio, plus `preflight.py`.
@@ -26,14 +26,13 @@ One codebase. `Device.pc` picks the edition at startup.
 |---|---|---|
 | Well | 900 wide, zoomed camera, info beside it | 592 wide, info on top |
 | Menus | Wide layouts, keyboard and controller focus | Portrait, touch |
-| Ads | None | Rewarded and interstitial |
-| Revive, extra perk rerolls | Paid with coins | Rewarded ad |
-| Coins | 1.5x pickups | Double coins ad |
-| Bonus gifts | For finishing 2, 5 and 9 runs a day | Rewarded ad |
+| Daily Well | Included | Free on Sundays UTC, one-time unlock for all other days |
 
-The AdMob and purchase add-ons are still packed into the PC build but never start there.
+Endless play is free and ad-free. Pickups earn 1.5× base value, extra rerolls and the optional revive cost earned coins, and finishing 2, 5 and 9 runs in a day earns bonus gifts. Daily Well has unlimited retries, no revives and no coin rerolls. Regular challenges work offline.
 
-`godot --headless --path . --export-release Windows build/windows/BulletWell.exe`
+See [mobile release setup](docs/RELEASE.md) for Daily Well pricing and restoration.
+
+Every Sunday from 00:00 to 24:00 UTC, anyone can open **Daily Well → Global scores → Play ranked** without buying anything or signing in. The [leaderboard](leaderboard/README.md) uses Cloudflare Workers and D1. Wide and standard playfields have separate rankings, as do demo and full builds. Weekday rankings are currently limited to private testing.
 
 ## Demo
 
@@ -47,7 +46,8 @@ Add `edition=pc` to the sim and screenshot commands for the PC edition, and `dem
 
 ```
 godot --headless --path . --import
-godot --headless --path . res://tests/unit.tscn      # economy, saves, unlocks, ad pacing
+godot --headless --path . res://tests/unit.tscn      # economy, saves, unlocks, daily gifts
+godot --headless --path . res://tests/purchases.tscn
 godot --headless --path . res://tests/flow.tscn      # menu, touch, death, revive, results
 godot --headless --path . res://tests/thumb.tscn     # leaning and tapping at 60 and 120 Hz
 godot --headless --path . res://tests/pc.tscn        # PC edition by keyboard and controller events

@@ -1,115 +1,162 @@
 extends Node
-## The one-time "Remove Ads" purchase. Wraps the godot-iap add-on.
 
 signal changed
+signal well_day_changed
 signal message(text: String)
 
 const Types := preload("res://addons/godot-iap/types.gd")
+const PRODUCT := ReleaseConfig.DAILY_WELL_PRODUCT
+const ENTITLEMENTS := [PRODUCT, "remove_ads"]
 
+var store_required := OS.has_feature("android") or OS.has_feature("ios")
 var price := ""
 var busy := false
 var _store: Node
 var _connected := false
+var _last_day := -1
+var _next_check := 0
 
 
 func _ready() -> void:
 	process_mode = Node.PROCESS_MODE_ALWAYS
+	_last_day = Save.well_day()
+
+
+func _process(_delta: float) -> void:
+	var now := Time.get_ticks_msec()
+	if now >= _next_check:
+		_next_check = now + 1000
+		refresh_day()
+
+
+func refresh_day() -> void:
+	var day := Save.well_day()
+	if day != _last_day:
+		_last_day = day
+		well_day_changed.emit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_APPLICATION_RESUMED:
+		refresh_day()
+		if _store != null and not busy:
+			start()
+
+
+func daily_available() -> bool:
+	return not store_required or Save.data.daily_well_owned or Save.free_sunday()
 
 
 func start() -> void:
-	if _connected or not OS.has_feature("mobile"):
+	if not store_required or busy:
 		return
-	_store = get_node_or_null("/root/GodotIapPlugin")
+	if _store == null:
+		_store = get_node_or_null("/root/GodotIapPlugin")
 	if _store == null or _store.is_stub_mode():
 		return
 	if not _store.purchase_updated.is_connected(_on_purchase):
 		_store.purchase_updated.connect(_on_purchase)
 		_store.purchase_error.connect(_on_error)
-	if not await _store.init_connection():
-		return
-	_connected = true
-	var req := Types.ProductRequest.new()
-	req.skus.assign([ReleaseConfig.REMOVE_ADS_PRODUCT])
-	req.type = Types.ProductQueryType.IN_APP
-	for p: Variant in await _store.fetch_products(req):
-		if p.id == ReleaseConfig.REMOVE_ADS_PRODUCT:
-			price = p.display_price
-	changed.emit()
-	await _sync(false)
+		_store.disconnected.connect(_on_disconnected)
+	_set_busy(true)
+	if not _connected:
+		_connected = await _store.init_connection()
+	if _connected:
+		await _sync(false)
+		if not Save.data.daily_well_owned:
+			var req := Types.ProductRequest.new()
+			req.skus.assign([PRODUCT])
+			req.type = Types.ProductQueryType.IN_APP
+			price = ""
+			for p: Variant in await _store.fetch_products(req):
+				if p.id == PRODUCT:
+					price = p.display_price
+	_set_busy(false)
 
 
-## The button only appears when the store really offers the product.
 func available() -> bool:
-	return _connected and price != "" and not Save.data.no_ads
+	return can_restore() and price != ""
 
 
 func can_restore() -> bool:
-	return _connected and not Save.data.no_ads
+	return _connected and not busy and not Save.data.daily_well_owned
 
 
 func buy() -> void:
-	if busy or not available():
+	if not available():
 		return
-	busy = true
-	changed.emit()
-	var props := Types.RequestPurchaseProps.new()
-	props.type = Types.ProductQueryType.IN_APP
-	props.request = Types.RequestPurchasePropsByPlatforms.new()
-	props.request.apple = Types.RequestPurchaseIosProps.new()
-	props.request.apple.sku = ReleaseConfig.REMOVE_ADS_PRODUCT
-	props.request.google = Types.RequestPurchaseAndroidProps.new()
-	props.request.google.skus.assign([ReleaseConfig.REMOVE_ADS_PRODUCT])
-	await _store.request_purchase(props)
+	_set_busy(true)
+	var platforms := Types.RequestPurchasePropsByPlatforms.new()
+	platforms.apple = Types.RequestPurchaseIosProps.new()
+	platforms.apple.sku = PRODUCT
+	platforms.google = Types.RequestPurchaseAndroidProps.new()
+	platforms.google.skus.assign([PRODUCT])
+	_store.request_purchase(Types.RequestPurchaseProps.in_app(platforms))
 
 
 func restore() -> void:
-	if busy or not _connected:
+	if not can_restore():
 		return
-	busy = true
-	changed.emit()
-	var r: Variant = await _store.restore_purchases()
-	if r.success:
+	_set_busy(true)
+	var result: Variant = await _store.restore_purchases()
+	if result.success:
 		await _sync(true)
-	busy = false
-	changed.emit()
+	_set_busy(false)
 
 
-## Reads what the store says is owned. A failed read changes nothing.
 func _sync(announce: bool) -> void:
-	var r: Dictionary = await _store.get_available_purchases_result()
-	if not r.get("success", false):
+	var result: Dictionary = await _store.get_available_purchases_result()
+	if not result.get("success", false):
+		if announce:
+			message.emit("Couldn’t check purchases. Try again.")
 		return
 	var owned := false
-	for p: Variant in r.get("purchases", []):
-		if p.product_id == ReleaseConfig.REMOVE_ADS_PRODUCT and p.purchase_state == Types.PurchaseState.PURCHASED:
+	for p: Variant in result.get("purchases", []):
+		if p.product_id in ENTITLEMENTS and p.purchase_state == Types.PurchaseState.PURCHASED:
 			owned = true
-			await _store.finish_transaction(p, false)
-	if owned != bool(Save.data.no_ads):
-		_set_owned(owned)
+			_set_owned(true)
+			if not (p is Types.PurchaseAndroid and p.is_acknowledged_android == true):
+				await _store.finish_transaction(p, false)
+	if not owned:
+		_set_owned(false)
 	if announce:
-		message.emit("Purchase restored" if owned else "Nothing to restore")
+		message.emit("Daily Well restored" if owned else "No purchase found")
 
 
 func _on_purchase(p: Dictionary) -> void:
-	busy = false
-	if p.get("productId", "") == ReleaseConfig.REMOVE_ADS_PRODUCT:
-		if p.get("purchaseState", "") == "purchased":
+	if p.get("productId", "") not in ENTITLEMENTS:
+		return
+	match p.get("purchaseState", ""):
+		"purchased":
 			_set_owned(true)
 			await _store.finish_transaction_dict(p, false)
-			message.emit("Ads removed. Thank you!")
-		else:
+			message.emit("Daily Well unlocked!")
+		"pending":
 			message.emit("Purchase pending approval")
-	changed.emit()
+		_:
+			message.emit("Purchase didn’t go through")
+	_set_busy(false)
 
 
 func _on_error(e: Dictionary) -> void:
-	busy = false
-	changed.emit()
+	_set_busy(false)
 	if not "cancel" in String(e.get("code", "")).to_lower():
-		message.emit("Purchase didn't go through")
+		message.emit("Store unavailable. Try again.")
 
 
-func _set_owned(on: bool) -> void:
-	Save.data.no_ads = on
-	Save.flush()
+func _on_disconnected() -> void:
+	_connected = false
+	price = ""
+	_set_busy(false)
+
+
+func _set_busy(value: bool) -> void:
+	busy = value
 	changed.emit()
+
+
+func _set_owned(value: bool) -> void:
+	if Save.data.daily_well_owned != value:
+		Save.data.daily_well_owned = value
+		Save.flush()
+		changed.emit()
