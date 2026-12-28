@@ -73,3 +73,26 @@ Guest tickets prevent replay and check time and score bounds. Clients can still 
 2. Verify the lifetime purchase or a qualifying legacy entitlement before issuing weekday ranked tickets.
 3. Add game rules versioning, score validation using run evidence and abuse monitoring. Test real devices, revocations and recovery from an interrupted submission.
 4. Review retention, player deletion, privacy disclosures and store declarations before releasing to mobile stores.
+
+## Play counts
+
+A separate Worker in `playcounts` adds up optional play counts for the Bullet Well page in the Quiet Atlas console. The game asks once and sends nothing without a yes. Test and debug builds never send to the real service.
+
+- `POST https://counts.quietatlas.io/v1/bullet-well` accepts only the names in `playcounts/keys.js`. It stores daily totals per version and system for 400 days, with no player ID or IP address.
+- Totals are readable only through the private `ConsoleService` binding. There is no public read address.
+- To count something new, add its name in `keys.js` and in `src/core/counts.gd`, then update the privacy policy, both store forms and the console page.
+- Anyone can post made-up tallies. A rate limit and a cap on version names contain the damage, but don't treat totals as exact.
+
+Tests run with `npm test`. To try the whole path, build the console, then in PowerShell from this directory run
+
+```powershell
+$env:QUIET_ATLAS_CONSOLE = "C:/path/to/quiet-atlas-astro/apps/console"; node playcounts/preview.js sample
+```
+
+Leave out `sample` to start empty. Start the game with `-- counts-local` to send to this preview, or run `res://tests/counts.tscn -- counts-local`.
+
+Publish this Worker before the console version that reads it:
+
+```sh
+npx wrangler deploy --config playcounts/wrangler.jsonc
+```

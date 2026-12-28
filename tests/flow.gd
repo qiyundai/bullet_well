@@ -103,7 +103,10 @@ func _ready() -> void:
 	(app._overlay.find_child("Stick", true, false) as Button).pressed.emit()
 	(app._overlay.find_child("Choose_one", true, false) as Button).pressed.emit()
 	await wait(0.05)
-	ok(app._overlay == null and TouchControls.scheme() == "one", "choosing closes it")
+	ok(app._overlay is ShareScreen and TouchControls.scheme() == "one", "choosing asks about play counts")
+	app._go_back()
+	await wait(0.05)
+	ok(app._overlay == null and Save.setting("share_asked") and not Save.setting("share_counts"), "and going back means no")
 	app.show_menu()
 	ok(app._overlay == null, "and it does not come back")
 	app._live = false
@@ -158,11 +161,10 @@ func _ready() -> void:
 	await wait(1.5)
 	ok(app.game.player.floor_plat != null, "and lifting ends it")
 	Save.data.settings.fixed_stick = false
-	app.game.player.floor_plat = null
-	app.game.player.position = Vector2(Game.MID, Game.START_Y - 2.0)
-	await wait(0.3)
 	Save.data.settings.controls = "two"
-	await wait(0.05)
+	app.start_run()      # the climb moved the view, so going back down would be a fall
+	app.game.player.invuln = 60.0
+	await wait(0.5)
 	# Two thumbs
 	var rest := Vector2(180, 1000) * k
 	var side := Vector2(v.x - 160.0, 1000) * k

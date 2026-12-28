@@ -31,6 +31,7 @@ func _notification(what: int) -> void:
 static func defaults() -> Dictionary:
 	return {
 		"version": VERSION, "coins": 0, "xp": 0, "level": 1, "daily_well_owned": false, "preview_guest": "", "unsent": [],
+		"counts": {}, "counted": {"first": 0, "last": 0},
 		"owned": {"character": ["pip"], "gun": ["blaster"], "hat": ["none"], "trail": ["none"]},
 		"equipped": {"character": "pip", "gun": "blaster", "hat": "none", "trail": "none"},
 		"seen": [], "upgrades": {}, "achievements": [],
@@ -39,7 +40,7 @@ static func defaults() -> Dictionary:
 		"bosses_beaten": [], "missions": [], "mission_serial": 0,
 		"daily": {"day": 0, "streak": 0, "challenge_day": 0, "challenge_best": 0, "challenge_won": 0,
 			"gifts_claimed": 0, "run_day": 0, "run_count": 0},
-		"settings": {"music": 0.7, "sfx": 0.9, "haptics": true, "shake": true, "flip_controls": false, "button_scale": 1.0, "controls": "", "fixed_stick": false, "stick_left": false, "thumb_response": 0.5, "one_response": 0.5, "left_hint": true, "fullscreen": true},
+		"settings": {"music": 0.7, "sfx": 0.9, "haptics": true, "shake": true, "flip_controls": false, "button_scale": 1.0, "controls": "", "fixed_stick": false, "stick_left": false, "thumb_response": 0.5, "one_response": 0.5, "left_hint": true, "fullscreen": true, "share_counts": false, "share_asked": false},
 		"tutorial_done": false, "last_score": 0,
 	}
 
@@ -68,7 +69,7 @@ func _merge(into: Dictionary, from: Dictionary) -> void:
 	for k: String in into:
 		if not from.has(k):
 			continue
-		if into[k] is Dictionary and k != "upgrades":
+		if into[k] is Dictionary and not k in ["upgrades", "counts"]:
 			if from[k] is Dictionary:
 				_merge(into[k], from[k])
 		elif into[k] is float or into[k] is int:
@@ -93,6 +94,11 @@ func _sanitize() -> void:
 		data.upgrades[u.id] = clampi(int(data.upgrades.get(u.id, 0)), 0, DB.upgrade_max(u))
 	data.unsent = data.unsent.filter(func(r: Variant) -> bool:
 		return r is Dictionary and r.get("run_id") is String and (r.get("score") is float or r.get("score") is int))
+	for key: String in data.counts.keys():
+		if data.counts[key] is float or data.counts[key] is int:
+			data.counts[key] = int(data.counts[key])
+		else:
+			data.counts.erase(key)
 	data.missions = data.missions.filter(func(m: Variant) -> bool:
 		return m is Dictionary and m.has_all(["id", "goal", "progress", "coins"]) and DB.MISSIONS.any(func(d: Dictionary) -> bool: return d.id == m.id))
 	while data.missions.size() < 3:

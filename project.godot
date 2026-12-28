@@ -25,6 +25,7 @@ Save="*res://src/core/save.gd"
 Sfx="*res://src/core/sfx.gd"
 Iap="*res://src/core/iap.gd"
 Leaderboard="*res://src/core/leaderboard.gd"
+Counts="*res://src/core/counts.gd"
 GodotIapPlugin="*res://addons/godot-iap/godot_iap.gd"
 
 [display]

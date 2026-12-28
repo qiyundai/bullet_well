@@ -70,7 +70,14 @@ func play_intro() -> void:
 func _open() -> void:
 	show_menu()
 	if _live and not Device.pc and Save.setting("controls") == "":
-		set_overlay(ControlsScreen.new(self))
+		set_overlay(ControlsScreen.new(self, _ask_share))
+	elif _live:
+		_ask_share()
+
+
+func _ask_share() -> void:
+	if not Save.setting("share_asked"):
+		set_overlay(ShareScreen.new(self))
 
 
 func _notification(what: int) -> void:
@@ -233,6 +240,7 @@ func show_menu() -> void:
 	Sfx.music("brick")
 	set_screen(MenuScreen.new(self))
 	Leaderboard.send_unsent()
+	Counts.opened()
 
 
 func _refresh_well() -> void:
@@ -314,6 +322,7 @@ func finish_run() -> void:
 	if game.ranked():
 		Leaderboard.keep(game.challenge.run_id, run.score)
 	var outcome := Save.commit_run(run)
+	Counts.finished(game, run)
 	set_overlay(ResultScreen.new(self, run, outcome, won))
 
 

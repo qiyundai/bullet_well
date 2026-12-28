@@ -851,6 +851,10 @@ func reroll_cost() -> int:
 	return 40 * int(pow(2, paid_rerolls))
 
 
+func cause() -> String:
+	return _cause
+
+
 func summary() -> Dictionary:
 	run.score = score
 	run.height = height
