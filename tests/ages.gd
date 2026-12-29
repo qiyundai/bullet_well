@@ -64,7 +64,7 @@ func _ready() -> void:
 	Iap.refresh_day()
 	Languages.apply("en")
 	Device.pc = false
-	Counts.url = "http://127.0.0.1:9/v1/bullet-well"
+	Counts.url = "https://no-such-host.invalid/v1/bullet-well"
 	Leaderboard.set_script(preload("res://tests/flaky_board.gd"))
 
 	fresh()
