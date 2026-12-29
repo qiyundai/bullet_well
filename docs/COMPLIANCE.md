@@ -26,7 +26,7 @@ Checked 28 December 2026 against the code, the Android APK built from `main` tha
 - **Rankings address.** Move it from `workers.dev`, whose name contains your account name, to a studio address before release. Installed copies keep the old address forever.
 - **Rankings can be faked.** Fine for a free guest board. Don't award anything of value from it.
 - **Empty camera, photo and microphone text in the iOS project.** Godot writes these although the game uses none. Watch for error ITMS-90683 after the first upload.
-- **iOS build check.** Uploads need Xcode 26 or later. The GitHub workflow picks the newest one installed, but it has never been run.
+- **iOS build check.** Uploads need Xcode 26 or later. The GitHub workflow compiles with both 26 and 27.
 - **Name.** A web search found one browser-game entry called "Bullet Well" on itch.io and no store listing. Check whether that is yours, and search trademarks before spending on marketing.
 
 ## Answers for the store forms

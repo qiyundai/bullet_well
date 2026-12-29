@@ -39,13 +39,17 @@ private func check() async -> String {
         default:
             return "unknown"
         }
-    } catch AgeRangeService.Error.network {
-        return "later"
-    } catch let error as AgeRangeService.Error {
-        return lawApplies || error != .notAvailable ? "unknown" : "unable"
     } catch {
-        return "later"
+        return lawApplies && !isConnection(error) ? "unknown" : "later"
     }
+}
+
+/// Apple names connection problems only from iOS 27 on.
+private func isConnection(_ error: Error) -> Bool {
+    #if compiler(>=6.4)
+    if #available(iOS 27.0, *) { return error as? AgeRangeService.Error == .network }
+    #endif
+    return false
 }
 
 @MainActor

@@ -7,7 +7,11 @@ env:
   GODOT: "4.7.2-stable"
 jobs:
   build:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-latest, xcode-27]     # Xcode 26 and 27
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -26,10 +30,11 @@ jobs:
           "$BIN" --headless --path . --import || true
           "$BIN" --headless --path . res://tests/unit.tscn
           "$BIN" --headless --path . res://tests/flow.tscn
+          "$BIN" --headless --path . res://tests/ages.tscn
       - name: Age check
         run: |
-          sudo xcode-select -s "$(ls -d /Applications/Xcode_2[6-9]*.app | sort -V | tail -1)"
           xcodebuild -version
+          swiftc --version
           GODOT="$BIN" addons/age-check/native/ios/build.sh
       - name: Export and compile
         run: |
