@@ -19,11 +19,11 @@ func _init() -> void:
 
 
 func _process(d: float) -> void:
-	visible = game.lava_active()
+	visible = game._full_lava_active()
 	if not visible:
 		return
 	queue_redraw()
-	if not game.ticking or game.lava_y > game.cam_y + game.view_h * 0.5 + 30.0:
+	if not game.ticking or game._full_lava_y > game.cam_y + game.view_h * 0.5 + 30.0:
 		return
 	_next -= d
 	if _next <= 0.0:
@@ -41,7 +41,7 @@ func _process(d: float) -> void:
 
 
 func _surface(x: float) -> float:
-	return game.lava_y + sin(x * 0.03 + game.time * 2.4) * 6.0 + sin(x * 0.011 - game.time * 1.7) * 5.0
+	return game._full_lava_y + sin(x * 0.03 + game.time * 2.4) * 6.0 + sin(x * 0.011 - game.time * 1.7) * 5.0
 
 
 ## A band that follows the waves, from `a` to `b` below the surface.
@@ -65,7 +65,7 @@ func _band(a: float, b: float, ca: Color, cb: Color, tex: Texture2D = null) -> v
 
 
 func _draw() -> void:
-	var depth := game.cam_y + game.view_h * 0.5 + 80.0 - game.lava_y
+	var depth := game.cam_y + game.view_h * 0.5 + 80.0 - game._full_lava_y
 	if depth < -20.0:
 		return
 	depth = maxf(depth, 60.0)

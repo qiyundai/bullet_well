@@ -237,7 +237,8 @@ const MISSIONS: Array[Dictionary] = [
 
 const DAILY_REWARDS := [50, 75, 100, 150, 200, 300, 500]
 
-# --- Demo: everything a demo player can reach. The rest shows as "Full game". ---
+const FULL_STAGES := len(BIOMES)
+const FULL_UNLOCKS := len(CHARACTERS) + len(GUNS) + len(HATS) + len(TRAILS)
 const DEMO := {
 	"stages": 3, "upgrade_levels": 2,
 	"character": ["pip", "ribbert", "mope", "tango"], "gun": ["blaster", "revolver", "shotgun", "ball"],
@@ -255,7 +256,7 @@ static func stages() -> int:
 
 
 static func loop_from() -> int:
-	return int(BIOMES[DEMO.stages].from) if Device.demo else LOOP_FROM
+	return int(BIOMES[stages()].from) if stages() < BIOMES.size() else LOOP_FROM
 
 
 static func achievements() -> Array[Dictionary]:

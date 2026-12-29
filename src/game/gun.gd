@@ -44,8 +44,9 @@ func aim() -> Vector2:
 func shot_interval() -> float:
 	var base := 0.42 + 1.4 * exp(-0.0085 * game.score)
 	var m: float = float(data.rate) * pow(1.15, game.perk("snail"))
-	if game.player.char_id == "bolt":
-		m *= 1.12
+	if not Device.demo:
+		if game.player.char_id == "bolt":
+			m *= 1.12
 	if game.event == "overdrive":
 		m *= 0.45
 	return maxf(0.16, base * m)
@@ -82,14 +83,15 @@ func _fire() -> void:
 	var id: String = data.id
 	var count: int = int(data.get("count", 1)) + game.perk("twin")
 	var spread: float = data.get("spread", 0.13)
-	var special: String = data.get("special", "")
 	var speed: float = data.speed
 	for i in count:
 		var off := (i - (count - 1) * 0.5) * spread
 		var b := Bullet.new()
-		var sp := special
-		if special == "party":
-			sp = ["", "wave", "return", "freeze", "gold", "wrap"][randi() % 6]
+		var sp := ""
+		if not Device.demo:
+			sp = data.get("special", "")
+			if sp == "party":
+				sp = ["", "wave", "return", "freeze", "gold", "wrap"][randi() % 6]
 		b.setup(game, position + aim() * 20.0, Vector2.from_angle(angle + off) * speed, data, sp)
 		game.add_bullet(b)
 	# Recoil always climbs, like a real gun, so rapid fire sprays upward.

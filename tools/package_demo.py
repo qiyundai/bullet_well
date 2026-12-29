@@ -11,9 +11,14 @@ from tempfile import TemporaryDirectory
 from urllib.request import urlopen
 from zipfile import ZIP_DEFLATED, ZipFile, ZipInfo
 
+if __package__:
+    from .demo_catalog import write_catalog
+else:
+    from demo_catalog import write_catalog
+
 
 ROOT = Path(__file__).resolve().parents[1]
-BUILD = ROOT / "build/l10n/itch"
+BUILD = ROOT / "build/demo-release"
 TARGETS = {"Web": "index.html", "Windows": "BulletWellDemo.exe", "Linux": "BulletWellDemo.x86_64"}
 GODOT = "https://raw.githubusercontent.com/godotengine/godot/4.7.2-stable/"
 NOTICES = {
@@ -76,7 +81,7 @@ def licenses():
 
 def demo_presets(project):
     original = configparser.ConfigParser(interpolation=None, delimiters=("=",))
-    original.read(ROOT / "export_presets.cfg", encoding="utf-8")
+    original.read(ROOT / "tools/demo_presets.cfg", encoding="utf-8")
     selected = configparser.ConfigParser(interpolation=None)
     for index, target in enumerate(TARGETS):
         key = next(section for section in original if original[section].get("name") == f'"{target} Demo"')
@@ -91,44 +96,122 @@ def demo_presets(project):
         selected.write(stream, space_around_delimiters=False)
 
 
-def stage(project):
+def demo_assets(ids):
+    assets = set()
+
+    def include(folder, extension, names):
+        assets.update(f"assets/{folder}/{name}.{extension}" for name in names)
+
+    include("bg", "webp", ids["stage"])
+    include("bg", "png", ("wall_" + name for name in ids["stage"]))
+    include("brand", "png", ["logo", "quiet_atlas", "icon_512"])
+    include("brand", "webp", ["menu_bg", "menu_wide"])
+    include("fonts", "ttf", ["Frijole-Regular", "KenneyFutureNarrow"])
+    include("fonts/noto", "ttf", ("NotoSans" + s for s in ("", "Arabic", "Devanagari", "JP", "KR", "SC", "TC", "Thai")))
+    include("ui", "png", "blue card dark green grey paper purple red yellow".split())
+    include("audio", "ogg", ["music_brick", "music_boss", "music_fungus"])
+    include("audio", "wav", (
+        "biome boss_down boss_hit boss buy click close coin crack crumble deny event explode gem hurt jump kill "
+        "land lunge perk powerup ricochet shield_break shoot spring tick unlock"
+    ).split())
+    include("audio", "wav", ("shoot_" + name for name in ids["gun"] if name != "blaster"))
+    include("sprites/bosses", "png", (name + suffix for name in ids["boss"] for suffix in ("", "_attack", "_beaten", "_hurt")))
+    for key in ("character", "gun", "hat", "perk"):
+        include("sprites/" + key + "s", "png", (name for name in ids[key] if name != "none"))
+    include("sprites/enemies", "png", (name for name in ids["enemy"] if name != "crawler"))
+    include("sprites/enemies", "png", ["crawler_a", "crawler_b"])
+    include("sprites/platforms", "png", [*ids["platform"], "spring"])
+    shots = [*ids["gun"], "homing"]
+    include("sprites/shots", "png", [*shots, "enemy_spore", "enemy_crawl"])
+    include("sprites/shots/safe", "png", shots)
+    include("sprites/fx", "png", ["flash", "jetpack"])
+    for effect, frames in (("blast", 6), ("flame", 3), ("smoke", 3)):
+        include("sprites/fx", "png", (f"{effect}_{i}" for i in range(frames)))
+    include("sprites/pickups", "png", (
+        "bullet chest_open chest coin feather gem ghostbullet gift heart hourglass jetpack key magnet potion shield star"
+    ).split())
+    include("sprites/ui", "png", (
+        "back bag calendar gear home list lock music pause play retry skull sound trophy vibrate video"
+    ).split())
+    return assets
+
+
+def demo_script(source):
+    output = []
+    omitted = None
+    for line in source.read_text(encoding="utf-8").splitlines(keepends=True):
+        indent = len(line) - len(line.lstrip("\t"))
+        if omitted is not None:
+            if not line.strip() or indent > omitted:
+                continue
+            if indent == omitted and line.lstrip().startswith(("else:", "elif ")):
+                raise ValueError(f"Full-only block with alternate branch in {source}")
+            omitted = None
+        if line.strip() == "if not Device.demo:" or re.match(r"^(?:static )?func _full_", line):
+            omitted = indent
+            continue
+        if re.match(r"^(?:static )?(?:var _full_|const FULL_)", line):
+            continue
+        output.append(line)
+    result = "".join(output)
+    if re.search(r'\b_full_|\bFULL_|LavaSurface|"(nova|yeti|squid|clockeye|minigun|crossbow|lava|ice|void)"', result):
+        raise ValueError(f"Unstripped gameplay in {source}")
+    return result
+
+
+def stage(project, editor):
     project.mkdir()
-    sources = {
-        "src": ("*.gd", "*.gd.uid", "*.tscn", "i18n/messages.csv", "i18n/messages.csv.import"),
-        "assets": ("*.png", "*.webp", "*.wav", "*.ogg", "*.ttf", "*.tres", "*.import"),
-        "addons/godot-iap": ("*.gd", "*.gd.uid", "plugin.cfg"),
-    }
-    for folder, patterns in sources.items():
-        for pattern in patterns:
-            for source in (ROOT / folder).rglob(pattern):
-                relative = source.relative_to(ROOT)
-                if any(part.startswith(".") for part in relative.parts):
-                    continue
-                if source.resolve() != source:
-                    raise ValueError(f"Unexpected link in game resources: {relative}")
-                dest = project / relative
-                dest.parent.mkdir(parents=True, exist_ok=True)
-                shutil.copyfile(source, dest)
-    for name in ("icon.svg", "icon.svg.import", *GAME_NOTICES.values()):
+
+    def copy(name):
+        source = ROOT / name
+        if source.resolve() != source:
+            raise ValueError(f"Unexpected link in game resources: {name}")
         dest = project / name
         dest.parent.mkdir(parents=True, exist_ok=True)
-        shutil.copyfile(ROOT / name, dest)
+        shutil.copyfile(source, dest)
+
+    for name in ("icon.svg", "icon.svg.import", "assets/fonts/ui_font.tres", "addons/godot-iap/plugin.cfg",
+                 "src/ui/app.tscn", "src/i18n/messages.csv", "src/i18n/messages.csv.import", *GAME_NOTICES.values()):
+        copy(name)
+    for folder in ("src/core", "src/ui", "src/data", "addons/godot-iap"):
+        for source in (ROOT / folder).rglob("*.gd"):
+            relative = source.relative_to(ROOT)
+            if any(part.startswith(".") for part in relative.parts):
+                continue
+            copy(relative)
+            if source.with_suffix(".gd.uid").is_file():
+                copy(relative.with_suffix(".gd.uid"))
+    for script in "backdrop boss bullet enemy_shot enemy fx game gun pickup platform player thumb".split():
+        name = f"src/game/{script}.gd"
+        copy(name + ".uid")
+        (project / name).write_text(demo_script(ROOT / name), encoding="utf-8", newline="\n")
+    ids = write_catalog(project, editor)
+    assets = demo_assets(ids)
+    for name in sorted(assets):
+        copy(name)
+        copy(name + ".import")
     demo_presets(project)
+    return {name + ".import" for name in assets}
 
 
 def godot(executable, project, action, *args):
     log = BUILD / (action + ".log")
     env = os.environ.copy()
     env.pop("BULLET_WELL_PREVIEW_KEY", None)
+    if action == "smoke":
+        profile = project.parent / "test-profile"
+        profile.mkdir()
+        env.update(APPDATA=str(profile), XDG_DATA_HOME=str(profile), HOME=str(profile))
     print(action, flush=True)
     with log.open("wb") as stream:
         process = subprocess.run(
-            [executable, "--headless", "--path", project, *args],
+            [executable, "--headless", "--path", project, "--log-file", BUILD / (action + "-godot.log"), *args],
             stdout=stream, stderr=subprocess.STDOUT, env=env, cwd=project, timeout=600,
         )
     messages = log.read_text(encoding="utf-8", errors="replace")
     if process.returncode or "ERROR:" in messages or "Godot Engine v4.7.2.stable" not in messages:
         raise RuntimeError(f"{action} failed. Check {log}")
+    return messages
 
 
 def import_game(executable, project):
@@ -148,15 +231,36 @@ def import_game(executable, project):
     return translations
 
 
-def verify_pack(pack, translations):
+def smoke_test(editor, project):
+    with TemporaryDirectory(dir=project) as workspace:
+        folder = Path(workspace)
+        shutil.copyfile(ROOT / "tools/demo_smoke.gd.in", folder / "demo_smoke.gd")
+        scene = folder / "demo_smoke.tscn"
+        scene.write_text(
+            '[gd_scene load_steps=2 format=3]\n'
+            f'[ext_resource type="Script" path="res://{folder.name}/demo_smoke.gd" id="1"]\n'
+            '[node name="DemoSmoke" type="Node"]\nscript = ExtResource("1")\n',
+            encoding="utf-8",
+        )
+        output = godot(editor, project, "smoke", "--max-fps", "60", "--quit-after", "300",
+                       f"res://{folder.name}/{scene.name}", "--", "demo")
+        if "DEMO_SMOKE_OK" not in output:
+            raise RuntimeError(f"Demo test did not complete. Check {BUILD / 'smoke.log'}")
+
+
+def verify_pack(pack, translations, expected_imports):
     data = pack.read_bytes()
+    imports = {name.decode() for name in re.findall(rb"assets/[a-zA-Z0-9_./-]+\.import", data)}
+    if imports != expected_imports:
+        raise ValueError(f"Unexpected asset list in {pack.name}: {sorted(imports ^ expected_imports)}")
     marker = data.rfind(b"_custom_features")
     if marker < 0 or b"demo" not in data[marker:marker + 40]:
         raise ValueError(f"Missing demo feature in {pack.name}")
     for path in [*translations, "src/ui/app.gdc", "src/core/languages.gdc", "src/ui/licences_screen.gdc", *GAME_NOTICES.values()]:
         if path.encode() not in data:
             raise ValueError(f"Missing {path} in {pack.name}")
-    for marker in (b".claude/", b"addons/admob/", b"addons/godot-iap/bin/", b"export_credentials.cfg"):
+    for marker in (b".claude/", b"addons/admob/", b"addons/godot-iap/bin/", b"export_credentials.cfg",
+                   b"src/game/lava_surface.gd", b"demo_smoke", b"tests/"):
         if marker in data:
             raise ValueError(f"Unexpected {marker!r} in {pack.name}")
 
@@ -188,7 +292,7 @@ def package(target, folder, notices):
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Export all three itch.io demos to build/l10n/itch/files using Godot 4.7.2 and its release templates.")
+    parser = argparse.ArgumentParser(description="Export all three itch.io demos to build/demo-release/files using Godot 4.7.2 and its release templates.")
     parser.add_argument("--godot", default="godot", help="Godot editor executable. On Windows, use the console executable.")
     args = parser.parse_args()
     executable = shutil.which(args.godot)
@@ -200,14 +304,15 @@ def main():
     notices = licenses()
     with TemporaryDirectory(dir=BUILD) as temp:
         project = Path(temp) / "project"
-        stage(project)
+        expected_imports = stage(project, editor)
         translations = import_game(editor, project)
+        smoke_test(editor, project)
         archives = []
         for target, name in TARGETS.items():
             folder = Path(temp) / target.lower()
             folder.mkdir()
             godot(editor, project, target, "--export-release", target + " Demo", folder / name)
-            verify_pack(folder / ("index.pck" if target == "Web" else name), translations)
+            verify_pack(folder / ("index.pck" if target == "Web" else name), translations, expected_imports)
             archives.append(package(target, folder, notices))
         for archive in archives:
             output = archive.replace(files / archive.name)

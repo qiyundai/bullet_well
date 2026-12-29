@@ -82,10 +82,11 @@ func setup(g: Game) -> void:
 	_shield.modulate = Color("7fd8ff")
 	_shield.visible = false
 	add_child(_shield)
-	if char_id == "wraps":
-		shields = 1
-	if char_id == "stitch" and game.challenge.is_empty():
-		self_revives = 1
+	if not Device.demo:
+		if char_id == "wraps":
+			shields = 1
+		if char_id == "stitch" and game.challenge.is_empty():
+			self_revives = 1
 
 
 func max_shields() -> int:
@@ -109,7 +110,10 @@ func gravity() -> float:
 
 
 func max_air_jumps() -> int:
-	return game.perk("spring") + (1 if char_id == "rattles" else 0)
+	if not Device.demo:
+		if char_id == "rattles":
+			return game.perk("spring") + 1
+	return game.perk("spring")
 
 
 func press_jump() -> void:
@@ -134,13 +138,13 @@ func tick(dt: float) -> void:
 	if absf(ax) > 0.05:
 		facing = signf(ax)
 
-	# Horizontal: near-instant on ground, slippery on ice.
 	var top := top_speed()
 	var accel := 5200.0 if absf(ax) > 0.05 else 4200.0
-	if floor_plat != null and floor_plat.kind == "ice":
-		accel = 1000.0 if absf(ax) > 0.05 else 420.0
-	elif game.thumb != null:
+	if game.thumb != null:
 		accel /= maxf(game.thumb.delay(), 0.001)
+	if not Device.demo:
+		if floor_plat != null and floor_plat.kind == "ice":
+			accel = 1000.0 if absf(ax) > 0.05 else 420.0
 	vel.x = move_toward(vel.x, ax * top, accel * dt)
 
 	if jet > 0.0 or position.y > jet_until:
@@ -149,8 +153,9 @@ func tick(dt: float) -> void:
 		_tick_jump(dt)
 		if floor_plat == null:
 			vel.y = minf(vel.y + gravity() * dt, MAX_FALL)
-			if char_id == "crumbs" and game.jump_held and vel.y > 130.0:
-				vel.y = 130.0
+			if not Device.demo:
+				if char_id == "crumbs" and game.jump_held and vel.y > 130.0:
+					vel.y = 130.0
 
 	var prev_feet := position.y + FEET
 	position += vel * dt
@@ -261,11 +266,12 @@ func hurt(from_dir: Vector2, cause: String) -> bool:
 		Sfx.play("shield_break")
 		Haptics.heavy()
 		return true
-	if self_revives > 0:
-		self_revives -= 1
-		game.fx.text(position + Vector2(0, -60), tr("STITCHED UP!"), Color("a5e07a"))
-		rescue(false)
-		return true
+	if not Device.demo:
+		if self_revives > 0:
+			self_revives -= 1
+			game.fx.text(position + Vector2(0, -60), tr("STITCHED UP!"), Color("a5e07a"))
+			rescue(false)
+			return true
 	alive = false
 	_corpse_spin = randf_range(6.0, 11.0) * (1.0 if from_dir.x >= 0.0 else -1.0)
 	vel = Vector2(from_dir.x * 260.0, -430.0)
@@ -274,7 +280,6 @@ func hurt(from_dir: Vector2, cause: String) -> bool:
 	return true
 
 
-## Fell out of the bottom, or touched rising lava.
 func fell() -> void:
 	if not alive or game.over:
 		return
@@ -285,9 +290,10 @@ func fell() -> void:
 	elif shields > 0:
 		shields -= 1
 		saved = true
-	elif self_revives > 0:
-		self_revives -= 1
-		saved = true
+	if not Device.demo:
+		if not saved and self_revives > 0:
+			self_revives -= 1
+			saved = true
 	if saved:
 		game.fx.text(position + Vector2(0, -60), tr("SAVED!"), Color("7fd8ff"))
 		rescue(false)
@@ -295,7 +301,11 @@ func fell() -> void:
 		alive = false
 		vel = Vector2(0, -300)
 		_corpse_spin = 7.0
-		game.on_player_died("lava" if game.lava_active() else "fall")
+		var cause := "fall"
+		if not Device.demo:
+			if game._full_lava_active():
+				cause = "lava"
+		game.on_player_died(cause)
 
 
 ## Launch back into play.

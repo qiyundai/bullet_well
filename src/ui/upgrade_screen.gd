@@ -39,7 +39,7 @@ func _fill() -> void:
 			r.add_child(b)
 		else:
 			var m := Kit.centered(Kit.label("MAX", 28, Kit.GOLD, true))
-			if lv < u.costs.size():
+			if Device.demo:
 				m = Kit.centered(Kit.label("More in the full game", 19, Color("ffb3a0"), false, true))
 			m.custom_minimum_size.x = 150
 			m.size_flags_vertical = Control.SIZE_SHRINK_CENTER

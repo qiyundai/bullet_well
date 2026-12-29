@@ -1,0 +1,86 @@
+extends Node
+
+const WORLDS := ["brick", "nest", "fungus"]
+const GUNS := ["blaster", "revolver", "shotgun", "ball"]
+const CHARACTERS := ["pip", "ribbert", "mope", "tango"]
+var failed := false
+
+
+func check(condition: bool, description: String) -> void:
+	if not condition:
+		push_error(description)
+		failed = true
+
+
+func _ready() -> void:
+	check(Device.demo and Save.save_path == Save.DEMO_PATH, "Expected an isolated demo profile")
+	Save.save_path = "user://demo_smoke.json"
+	Save.data = Save.defaults()
+	Save._sanitize()
+	for enabled in [false, true]:
+		Device.demo = enabled
+		check_catalog()
+	var challenges := {}
+	for day in 90:
+		var roll := Save.daily_challenge(day)
+		check(roll.gun in GUNS and roll.event in DB.EVENTS, "Unexpected Daily Well content")
+		challenges[roll.gun] = roll
+	for i in GUNS.size():
+		var gun: String = GUNS[i]
+		check(challenges.has(gun), "No Daily Well roll for " + gun)
+		if challenges.has(gun):
+			play(challenges[gun], CHARACTERS[i])
+	for sound in Sfx.get_children():
+		if sound is AudioStreamPlayer:
+			sound.stop()
+	await get_tree().create_timer(0.35).timeout
+	if not failed:
+		print("DEMO_SMOKE_OK")
+	get_tree().quit(1 if failed else 0)
+
+
+func check_catalog() -> void:
+	check(DB.stages() == 3 and DB.BIOMES.size() == 3 and DB.loop_from() == 180, "Unexpected demo progression")
+	check(DB.BOSSES.keys() == ["king", "fungus"] and DB.ENEMIES.size() == 4, "Unexpected encounter list")
+	check(DB.GUNS.map(func(item): return item.id) == GUNS, "Unexpected gun list")
+	check(DB.CHARACTERS.map(func(item): return item.id) == CHARACTERS, "Unexpected character list")
+	check(DB.HATS.size() == 5 and DB.TRAILS.size() == 3 and DB.ACHIEVEMENTS.size() == 12, "Unexpected rewards")
+	for upgrade in DB.UPGRADES:
+		check(upgrade.costs.size() == 2, "Unexpected upgrade levels for " + upgrade.id)
+	for id in GUNS:
+		for folder in ["guns", "shots", "shots/safe"]:
+			check(ResourceLoader.exists("res://assets/sprites/%s/%s.png" % [folder, id]), "Missing art for " + id)
+	for id in CHARACTERS:
+		check(ResourceLoader.exists("res://assets/sprites/characters/%s.png" % id), "Missing art for " + id)
+
+
+func play(challenge: Dictionary, character: String) -> void:
+	Save.data.equipped.character = character
+	var game := Game.new()
+	add_child(game)
+	game.set_process(false)
+	game.begin({"challenge": challenge})
+	check(game.player.char_id == character and game.gun.data.id == challenge.gun, "Unexpected loadout")
+	game.gun._fire()
+	check(not game.bullets.is_empty(), "Gun did not fire")
+	game.step(Game.STEP)
+	for score in [0, 50, 84, 110, 154, 180, 260, 560, 800]:
+		game.height = score
+		game._tick_score()
+		var index := DB.biome_index_at(score)
+		check(game.biome_idx == index and game.biome.base in WORLDS, "Unexpected world at %s" % score)
+		if score < 180:
+			check(game.biome.base == WORLDS[index], "Unexpected world order")
+		else:
+			check(index == 3 + floori((score - 180) / 80.0), "Unexpected remix at %s" % score)
+		if score in [84, 154]:
+			var id := "king" if score == 84 else "fungus"
+			check(game.boss != null and game.boss.id == id, "Missing boss " + id)
+			if game.boss != null:
+				game.boss._attack()
+				var count := game.bullets.size()
+				game._power("charge", game.player.position)
+				check(game.bullets.size() == count + 2 and game.bullets.back().special == "seek", "Missing boss rockets")
+				game.boss.free()
+				game.boss = null
+	game.free()

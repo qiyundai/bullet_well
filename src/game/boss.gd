@@ -22,7 +22,7 @@ var _base := 1.0
 var _y := -260.0       # offset from camera while entering
 var _phase := 0
 var _vel := Vector2.ZERO
-var _spin := 0.0
+var _full_spin := 0.0
 var _faces := {}
 var _ouch := 0.0         # how long the hurt face stays
 var _roar := 0.0         # how long the attack face stays after firing
@@ -72,7 +72,10 @@ func tick(dt: float) -> void:
 			dead = true
 			game.on_boss_gone(self, false)
 	_y = move_toward(_y, home, 260.0 * dt)
-	var sway := 150.0 if id != "clockeye" else 90.0
+	var sway := 150.0
+	if not Device.demo:
+		if id == "clockeye":
+			sway = 90.0
 	sway *= (Game.RIGHT - Game.LEFT) / 592.0
 	position = Vector2(Game.MID + sin(_t * 0.9) * sway, game.cam_y + _y + sin(_t * 2.1) * 12.0)
 	# Swells up before an attack and rattles when hit.
@@ -100,7 +103,7 @@ func _face() -> String:
 	return "_attack" if _roar > 0.0 or (_cool < WIND_UP and time_left > 1.0) else ""
 
 
-func _aim() -> float:
+func _full_aim() -> float:
 	return (game.player.position - position).angle()
 
 
@@ -119,6 +122,13 @@ func _attack() -> float:
 			for i in 5:
 				game.enemy_shot(position + Vector2(0, 30), Vector2((i - 2) * 120.0, randf_range(-260, -120)), "spore", 420.0)
 			return 2.7
+	if not Device.demo:
+		return _full_attack()
+	return DURATION
+
+
+func _full_attack() -> float:
+	match id:
 		"yeti":
 			var n := int((Game.RIGHT - Game.LEFT) / 118.0)
 			var gap := randi() % n
@@ -128,17 +138,17 @@ func _attack() -> float:
 					game.enemy_shot(Vector2(lerpf(Game.LEFT, Game.RIGHT, (i + 0.5) / n), game.cam_y - game.view_h * 0.5 + 20.0), Vector2(0, 640.0), "ice", 0.0, 0.8)
 			return 3.0
 		"clockeye":
-			_spin += 0.4
+			_full_spin += 0.4
 			for i in 6:
-				game.enemy_shot(position, Vector2.from_angle(_spin + i * TAU / 6.0) * 230.0, "pellet", 0.0)
+				game.enemy_shot(position, Vector2.from_angle(_full_spin + i * TAU / 6.0) * 230.0, "pellet", 0.0)
 			if _phase % 3 == 2:
-				game.enemy_shot(position, Vector2.from_angle(_aim()) * 700.0, "pellet", 0.0, 0.7)
+				game.enemy_shot(position, Vector2.from_angle(_full_aim()) * 700.0, "pellet", 0.0, 0.7)
 			return 1.9
 		"skull":
 			for i in 3:
-				game.enemy_shot(position + Vector2(0, 40), Vector2.from_angle(_aim() + (i - 1) * 0.28) * 330.0, "fire", 60.0, i * 0.18)
+				game.enemy_shot(position + Vector2(0, 40), Vector2.from_angle(_full_aim() + (i - 1) * 0.28) * 330.0, "fire", 60.0, i * 0.18)
 			if _phase % 3 == 0:
-				game.lava_surge()
+				game._full_lava_surge()
 			return 2.3
 		_:
 			if _phase % 2 == 0:
@@ -146,7 +156,7 @@ func _attack() -> float:
 					game.enemy_shot(position, Vector2.from_angle(_t + i * TAU / 10.0) * 210.0, "void", 0.0)
 			else:
 				game.spawn_enemy("ghost", position + Vector2(-120 if randf() < 0.5 else 120, 40))
-				game.enemy_shot(position, Vector2.from_angle(_aim()) * 620.0, "void", 0.0, 0.7)
+				game.enemy_shot(position, Vector2.from_angle(_full_aim()) * 620.0, "void", 0.0, 0.7)
 			return 2.4
 
 

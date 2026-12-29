@@ -85,7 +85,9 @@ func _ready() -> void:
 	for b: String in DB.BOSSES:
 		for f: String in ["", "_attack", "_hurt", "_beaten"]:
 			ok(ResourceLoader.exists("res://assets/sprites/bosses/%s%s.png" % [b, f]), "boss art " + b + f)
-	var shots: Array = Bullet.ART.values() + EnemyShot.COLORS.keys().map(func(k: String) -> String: return "enemy_" + k)
+	var shots := Bullet.ART.values()
+	for kind: String in EnemyShot.COLORS.keys() + EnemyShot.FULL_COLORS.keys():
+		shots.append("enemy_" + kind)
 	for g: Dictionary in DB.GUNS:
 		if g.id != "party": shots.append(g.id)
 	for n: String in shots:

@@ -62,14 +62,13 @@ var view_w := 720.0
 var zoom := 1.0
 var wide := false
 var paid_rerolls := 0
-var lava_y := INF
+var _full_lava_y := INF
 var rng := RandomNumberGenerator.new()
 var time := 0.0
 
 var _camera := Camera2D.new()
 var _backdrop: Backdrop
 var _world := Node2D.new()
-var _lava: LavaSurface
 var _best_y := INF
 var _acc := 0.0
 var _shake := 0.0
@@ -86,7 +85,7 @@ var _perk_n := 0
 var _boss_done := {}
 var _biome_cache := {}
 var _fang_kills := 0
-var _last_shield_score := 0
+var _full_last_shield_score := 0
 var _over_t := -1.0
 var _cause := ""
 var _bonus_mult_shown := 1
@@ -120,9 +119,10 @@ func begin(opts := {}) -> void:
 	fx = FX.new()
 	fx.game = self
 	add_child(fx)
-	_lava = LavaSurface.new()
-	_lava.game = self
-	add_child(_lava)
+	if not Device.demo:
+		var surface := LavaSurface.new()
+		surface.game = self
+		add_child(surface)
 	player = Player.new()
 	player.position = Vector2(MID, START_Y)
 	player.setup(self)
@@ -224,7 +224,8 @@ func step(dt: float) -> void:
 		pickups[i].tick(dt)
 	fx.tick(dt)
 	_tick_camera(dt)
-	_tick_lava(world_dt)
+	if not Device.demo:
+		_full_tick_lava(world_dt)
 	if not over:
 		_tick_score()
 		_tick_spawns(world_dt)
@@ -310,7 +311,11 @@ func on_screen(p: Vector2) -> bool:
 
 
 func gravity_scale() -> float:
-	return (0.72 if biome.base == "void" else 1.0) * (0.6 if event == "moon" else 1.0)
+	var scale_factor := 0.6 if event == "moon" else 1.0
+	if not Device.demo:
+		if biome.base == "void":
+			scale_factor *= 0.72
+	return scale_factor
 
 
 # --- Score, biomes, pacing --------------------------------------------------
@@ -321,9 +326,10 @@ func _tick_score() -> void:
 	run.time = time
 	if run.kills == 0:
 		run.pacifist = score
-	if player.char_id == "lottie" and score - _last_shield_score >= 90:
-		_last_shield_score = score
-		player.add_shield()
+	if not Device.demo:
+		if player.char_id == "lottie" and score - _full_last_shield_score >= 90:
+			_full_last_shield_score = score
+			player.add_shield()
 	var idx := DB.biome_index_at(score)
 	if idx != biome_idx:
 		biome_idx = idx
@@ -375,10 +381,8 @@ func _apply_biome(first: bool) -> void:
 	_backdrop.show_biome(biome.base, first)
 	if boss == null:
 		_biome_music()
-	if biome.base == "lava":
-		lava_y = cam_y + view_h * 0.5 + 420.0
-	elif lava_y != INF:
-		lava_y = INF
+	if not Device.demo:
+		_full_lava_y = cam_y + view_h * 0.5 + 420.0 if biome.base == "lava" else INF
 	if not first:
 		banner.emit(biome.name, biome.tip, biome.tint)
 		Sfx.play("biome")
@@ -387,21 +391,21 @@ func _apply_biome(first: bool) -> void:
 
 
 func _biome_music() -> void:
-	Sfx.music(["brick", "brick", "fungus", "fungus", "clock", "clock", "void"][_base_index(biome.base)])
-
-
-func _base_index(id: String) -> int:
-	for i in DB.BIOMES.size():
-		if DB.BIOMES[i].id == id:
-			return i
-	return 0
+	var track := "fungus" if biome.base == "fungus" else "brick"
+	if not Device.demo:
+		match biome.base:
+			"ice": track = "fungus"
+			"clock", "lava": track = "clock"
+			"void": track = "void"
+	Sfx.music(track)
 
 
 func _start_event() -> void:
 	var keys: Array = DB.EVENTS.keys()
 	event = challenge.event if not challenge.is_empty() else keys[rng.randi() % keys.size()]
-	if event == "blackout" and biome.base == "lava":
-		event = "coinrain"
+	if not Device.demo:
+		if event == "blackout" and biome.base == "lava":
+			event = "coinrain"
 	event_left = float(DB.EVENTS[event].time)
 	_next_event = score + rng.randi_range(34, 50)
 	var e: Dictionary = DB.EVENTS[event]
@@ -464,25 +468,25 @@ func hitstop(t: float) -> void:
 
 # --- Lava -------------------------------------------------------------------
 
-func lava_active() -> bool:
-	return lava_y != INF
+func _full_lava_active() -> bool:
+	return _full_lava_y != INF
 
 
-func lava_surge() -> void:
-	if lava_active():
-		lava_y -= 60.0
+func _full_lava_surge() -> void:
+	if _full_lava_active():
+		_full_lava_y -= 60.0
 
 
-func _tick_lava(dt: float) -> void:
-	if not lava_active():
+func _full_tick_lava(dt: float) -> void:
+	if not _full_lava_active():
 		return
 	var bottom := cam_y + view_h * 0.5
 	if not over:
-		lava_y -= (46.0 + minf(40.0, score * 0.03)) * dt
-	lava_y = clampf(lava_y, bottom - view_h * 0.3, bottom + 420.0)
-	if player.alive and not over and player.jet <= 0.0 and player.position.y + 26.0 > lava_y:
+		_full_lava_y -= (46.0 + minf(40.0, score * 0.03)) * dt
+	_full_lava_y = clampf(_full_lava_y, bottom - view_h * 0.3, bottom + 420.0)
+	if player.alive and not over and player.jet <= 0.0 and player.position.y + 26.0 > _full_lava_y:
 		player.fell()
-		lava_y = maxf(lava_y, bottom - 20.0)
+		_full_lava_y = maxf(_full_lava_y, bottom - 20.0)
 
 
 # --- Level generation -------------------------------------------------------
@@ -496,9 +500,14 @@ func _spawn_row() -> void:
 	var est := score + int(maxf(0.0, player.position.y - _next_row_y) / DB.PX_PER_POINT)
 	var b := biome_at(DB.biome_index_at(est))
 	var hard := clampf(est / 450.0, 0.0, 1.0)
-	var low_g := 1.2 if b.base == "void" else 1.0
+	var low_g := 1.0
+	var short_gap := _last_kind == "crumble"
+	if not Device.demo:
+		if b.base == "void":
+			low_g = 1.2
+		short_gap = short_gap or _last_kind in ["moving", "blink"]
 	var gap := rng.randf_range(78.0, JUMP_REACH * lerpf(0.58, 0.76, hard) * low_g)
-	if _last_kind in ["moving", "blink", "crumble"]:
+	if short_gap:
 		gap = minf(gap, 138.0)
 	var y := _next_row_y - gap
 	var kind := _pick_kind(b, est)
@@ -522,9 +531,15 @@ func _spawn_row() -> void:
 		if rng.randf() > (lerpf(0.72, 0.5, hard) if wide else lerpf(0.34, 0.2, hard)):
 			continue
 		var x2 := rng.randf_range(LEFT + half, RIGHT - half)
-		if absf(x2 - p.position.x) > width + 70.0 and absf(x2 - taken) > width + 40.0 and kind != "moving":
+		var side_kind := kind
+		if not Device.demo:
+			if kind == "moving":
+				continue
+			if kind == "blink":
+				side_kind = "normal"
+		if absf(x2 - p.position.x) > width + 70.0 and absf(x2 - taken) > width + 40.0:
 			taken = x2
-			_spawn_platform("normal" if kind == "blink" else kind, Vector2(x2, y + rng.randf_range(-20, 20)), width * 0.85, DB.PLAT_ART[b.base])
+			_spawn_platform(side_kind, Vector2(x2, y + rng.randf_range(-20, 20)), width * 0.85, DB.PLAT_ART[b.base])
 	_decorate_row(p, est)
 	_last_main = Vector2(p._x0, y)
 	_last_kind = kind
@@ -535,8 +550,9 @@ func _pick_kind(b: Dictionary, est: int) -> String:
 	if est < 4:
 		return "normal"
 	var kind: String = _weighted(b.plats)
-	if kind == "blink" and _last_kind in ["blink", "crumble"]:
-		kind = "normal"
+	if not Device.demo:
+		if kind == "blink" and _last_kind in ["blink", "crumble"]:
+			kind = "normal"
 	if kind == "spring" and _last_kind == "spring":
 		kind = "normal"
 	return kind
@@ -566,15 +582,19 @@ func _decorate_row(p: Platform, est: int) -> void:
 		return
 	var luck := 1.0 + 0.12 * upgrade_level("luck") + 0.3 * perk("clover")
 	var top := p.position + Vector2(0, -30)
-	if not _pending.is_empty() and p.kind != "blink" and p.kind != "spring":
+	var supports_enemy := p.kind != "spring"
+	if not Device.demo:
+		supports_enemy = supports_enemy and p.kind != "blink"
+	if not _pending.is_empty() and supports_enemy:
 		var kind: String = _pending.pop_front()
-		if kind in ["turret", "saw", "thwomp"]:
-			var at := Vector2(p.position.x, p.position.y - 62.0)
-			if kind == "thwomp":
-				at = Vector2(clampf(p.position.x + rng.randf_range(-240, 240), LEFT + 60, RIGHT - 60), p.position.y - 150.0)
-			spawn_enemy(kind, at)
-		else:
-			spawn_enemy(kind, p.position + Vector2(0, -26), p)
+		if not Device.demo:
+			if kind in ["turret", "saw", "thwomp"]:
+				var at := Vector2(p.position.x, p.position.y - 62.0)
+				if kind == "thwomp":
+					at = Vector2(clampf(p.position.x + rng.randf_range(-240, 240), LEFT + 60, RIGHT - 60), p.position.y - 150.0)
+				spawn_enemy(kind, at)
+				return
+		spawn_enemy(kind, p.position + Vector2(0, -26), p)
 		return
 	if rng.randf() < 0.042 * luck and est > 6:
 		var table := {}
@@ -601,8 +621,7 @@ func _spawn_pickup(kind: String, pos: Vector2, v := Vector2.ZERO) -> void:
 	_add(c, pickups)
 
 
-## Ledge bow: the bolt becomes a small temporary platform.
-func add_bolt(pos: Vector2, left: bool) -> void:
+func _full_add_bolt(pos: Vector2, left: bool) -> void:
 	_spawn_platform("bolt", Vector2(LEFT + 34.0 if left else RIGHT - 34.0, pos.y), 68.0, "plank")
 	Sfx.play("land", 0.6)
 
@@ -620,16 +639,22 @@ func _tick_spawns(dt: float) -> void:
 	for e: Array in biome.enemies:
 		table[e[0]] = int(table.get(e[0], 0)) + int(e[1])
 	var kind := _weighted(table)
-	if kind in Enemy.PLACED:
+	if Enemy.is_placed(kind):
 		if _pending.size() < 3:
 			_pending.append(kind)
 		return
 	var above := cam_y - view_h * 0.5 - 60.0
-	match kind:
-		"crawler": spawn_enemy(kind, Vector2(0, cam_y + view_h * 0.5 + 50.0))
-		"bat": spawn_enemy(kind, Vector2(0, player.position.y - 200.0))
-		"ghost": spawn_enemy(kind, Vector2(LEFT + 40.0 if randf() < 0.5 else RIGHT - 40.0, cam_y + view_h * 0.5 + 30.0))
-		_: spawn_enemy(kind, Vector2(randf_range(LEFT + 80, RIGHT - 80), above))
+	if kind == "crawler":
+		spawn_enemy(kind, Vector2(0, cam_y + view_h * 0.5 + 50.0))
+		return
+	if not Device.demo:
+		if kind == "bat":
+			spawn_enemy(kind, Vector2(0, player.position.y - 200.0))
+			return
+		if kind == "ghost":
+			spawn_enemy(kind, Vector2(LEFT + 40.0 if randf() < 0.5 else RIGHT - 40.0, cam_y + view_h * 0.5 + 30.0))
+			return
+	spawn_enemy(kind, Vector2(randf_range(LEFT + 80, RIGHT - 80), above))
 
 
 func spawn_enemy(kind: String, pos: Vector2, on: Platform = null, side := 0.0) -> void:
@@ -657,7 +682,10 @@ func kill_enemy(e: Enemy, bounces: int, bonus: int, how: String) -> void:
 		return
 	var info: Dictionary = DB.ENEMIES[e.kind]
 	run.kills += 1
-	var pts := int(info.pts) + bonus + (1 if player.char_id == "scorch" else 0) + 2 * perk("twin")
+	var pts := int(info.pts) + bonus + 2 * perk("twin")
+	if not Device.demo:
+		if player.char_id == "scorch":
+			pts += 1
 	var label := ""
 	if bounces > 0:
 		run.trick += 1
@@ -667,7 +695,10 @@ func kill_enemy(e: Enemy, bounces: int, bonus: int, how: String) -> void:
 		label = "STOMP"
 	bump_combo()
 	add_points(pts, e.position + Vector2(0, -30), label)
-	var coins := (int(info.coins) + 2 * perk("bounty")) * (2 if how == "gold" else 1)
+	var coins := int(info.coins) + 2 * perk("bounty")
+	if not Device.demo:
+		if how == "gold":
+			coins *= 2
 	for i in mini(coins, 10):
 		_spawn_pickup("coin", e.position, Vector2(randf_range(-150, 150), randf_range(-320, -160)))
 	fx.burst(e.position, palette.tint, 14)
@@ -676,9 +707,10 @@ func kill_enemy(e: Enemy, bounces: int, bonus: int, how: String) -> void:
 	shake(5.0)
 	Sfx.play("kill")
 	Haptics.light()
-	if how == "freeze":
-		for o in enemies:
-			o.frozen = 3.5
+	if not Device.demo:
+		if how == "freeze":
+			for o in enemies:
+				o._full_frozen = 3.5
 	if perk("fangs") > 0:
 		_fang_kills += 1
 		if _fang_kills >= 8:
@@ -686,7 +718,10 @@ func kill_enemy(e: Enemy, bounces: int, bonus: int, how: String) -> void:
 			player.add_shield()
 			fx.text(player.position + Vector2(0, -70), tr("Shield").to_upper(), Color("7fd8ff"))
 	e.die(Vector2(signf(e.position.x - player.position.x), 0))
-	if perk("blast") > 0 and how != "blast" and e.kind != "bomb":
+	if not Device.demo:
+		if e.kind == "bomb":
+			return
+	if perk("blast") > 0 and how != "blast":
 		explode(e.position, 110.0, false, 0)
 
 
@@ -701,8 +736,9 @@ func explode(pos: Vector2, r: float, hurts_player: bool, bonus: int) -> void:
 			kill_enemy(e, 0, bonus, "blast")
 	if boss != null and boss.alive and boss.position.distance_to(pos) < r + boss.radius:
 		boss.damage(2)
-	if hurts_player and player.alive and player.position.distance_to(pos) < r + 6.0:
-		player.hurt((player.position - pos).normalized(), "explosion")
+	if not Device.demo:
+		if hurts_player and player.alive and player.position.distance_to(pos) < r + 6.0:
+			player.hurt((player.position - pos).normalized(), "explosion")
 
 
 # --- Points, combo, pickups -------------------------------------------------
@@ -727,7 +763,11 @@ func add_points(n: int, pos: Vector2, label := "") -> void:
 func close_call(pos: Vector2) -> void:
 	run.close += 1
 	bump_combo()
-	add_points((1 + perk("adrenaline")) * (2 if player.char_id == "shade" else 1), pos + Vector2(0, -24), "CLOSE!")
+	var points := 1 + perk("adrenaline")
+	if not Device.demo:
+		if player.char_id == "shade":
+			points *= 2
+	add_points(points, pos + Vector2(0, -24), "CLOSE!")
 	Sfx.play("close", 0.7)
 	Haptics.light()
 	if perk("adrenaline") > 0:
@@ -735,7 +775,11 @@ func close_call(pos: Vector2) -> void:
 
 
 func coin_value(n: int) -> int:
-	var m := (1.0 + 0.08 * upgrade_level("coin")) * (1.3 if player.char_id == "midas" else 1.0) * COIN_MULTIPLIER
+	var m := 1.0 + 0.08 * upgrade_level("coin")
+	if not Device.demo:
+		if player.char_id == "midas":
+			m *= 1.3
+	m *= COIN_MULTIPLIER
 	var v := n * m
 	# Keep fractions fair without tracking them.
 	return int(v) + (1 if randf() < v - int(v) else 0)
@@ -789,7 +833,10 @@ func perk_choices() -> Array:
 		var tmp: Dictionary = pool[i]
 		pool[i] = pool[j]
 		pool[j] = tmp
-	return pool.slice(0, 4 if player.char_id == "nova" else 3)
+	if not Device.demo:
+		if player.char_id == "nova":
+			return pool.slice(0, 4)
+	return pool.slice(0, 3)
 
 
 func offer_perks() -> void:
@@ -837,8 +884,9 @@ func revive() -> void:
 	for e in enemies:
 		if on_screen(e.position):
 			e.dead = true
-	if lava_active():
-		lava_y = cam_y + view_h * 0.5 + 420.0
+	if not Device.demo:
+		if _full_lava_active():
+			_full_lava_y = cam_y + view_h * 0.5 + 420.0
 	player.rescue(true)
 	ticking = true
 

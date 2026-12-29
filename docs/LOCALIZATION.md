@@ -28,4 +28,4 @@ The language test checks translation lookups, glyph coverage, formatting, game d
 
 ## Demo builds
 
-With the 4.7.2 release templates installed, run `python tools/package_demo.py --godot PATH_TO_GODOT`. On Windows use the console binary. The packager stages a clean copy, checks the demo feature and translations, and writes the three archives to `build/l10n/itch/files`. The web archive is the playable browser version. Mark the other two as Windows and Linux downloads.
+With the 4.7.2 release templates installed, run `python tools/package_demo.py --godot PATH_TO_GODOT`. On Windows use the console binary. The packager removes full-only catalogue entries and their translations before Godot imports the temporary project. It verifies the demo feature, assets and translations in each export and writes the three archives to `build/demo-release/files`. The web archive is the playable browser version. Mark the other two as Windows and Linux downloads.
