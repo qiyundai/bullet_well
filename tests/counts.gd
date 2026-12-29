@@ -81,10 +81,22 @@ func _ready() -> void:
 	Save.load_profile()
 	ok(not Save.data.counts.has("x") and not Save.data.counts.has("y") and Save.data.counts.has("open"), "a damaged file loses only the damage")
 	var waiting: Dictionary = Save.data.counts.duplicate()
-	Counts.url = "http://127.0.0.1:9/v1/bullet-well"      # a connection that never opens
+	# The live address is https, so nothing leaves before the service has answered.
+	ok(Counts.URL.begins_with("https://"), "the live address is https")
+	Counts.url = "https://127.0.0.1:9/v1/bullet-well"     # a connection that never opens
 	Counts.send()
 	await settle()
-	ok(Save.data.counts == waiting, "a dead connection keeps them too")
+	ok(Save.data.counts == waiting, "a refused connection keeps them too")
+	var dropping := TCPServer.new()                        # opens and hangs up
+	dropping.listen(8798, "127.0.0.1")
+	Counts.url = "https://127.0.0.1:8798/v1/bullet-well"
+	Counts.send()
+	while Counts._sending:
+		if dropping.is_connection_available():
+			dropping.take_connection().disconnect_from_host()
+		await get_tree().process_frame
+	ok(Save.data.counts == waiting, "and one that opens then drops")
+	dropping.stop()
 	var silent := TCPServer.new()                          # takes the request and never answers
 	silent.listen(8799, "127.0.0.1")
 	Counts.url = "http://127.0.0.1:8799/v1/bullet-well"
