@@ -56,6 +56,7 @@ func _fill() -> void:
 		_grid.add_child(_wide("Privacy policy", "dark", func() -> void: OS.shell_open(ReleaseConfig.PRIVACY_URL)))
 	if ReleaseConfig.SUPPORT_EMAIL != "":
 		_grid.add_child(_wide("Contact support", "dark", func() -> void: OS.shell_open("mailto:" + ReleaseConfig.SUPPORT_EMAIL)))
+	_grid.add_child(_wide("Licences", "dark", func() -> void: app.set_overlay(LicencesScreen.new(app))))
 	_grid.add_child(_wide("Replay tutorial", "dark", func() -> void:
 		Save.data.tutorial_done = false
 		app.start_run()))

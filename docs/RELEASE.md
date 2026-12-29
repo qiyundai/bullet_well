@@ -52,7 +52,9 @@ In Xcode: let packages resolve, choose your team, add the **In-App Purchase** ca
 
 - [ ] Listen to all music and effects on phone speakers
 
-Rights: confirm you own or licensed the original theme (`legacy/Audio/bullet_well_bgm.wav`), and add Frijole's `OFL.txt` next to the font (its licence asks for that).
+Rights: confirm you own or licensed the original theme (`legacy/Audio/bullet_well_bgm.wav`).
+
+Licences: after updating godot-iap or the Android template, export once, then run `python tools/build_licences.py` with `JAVA_HOME` set.
 
 ## 8. Listing
 Text is in [STORE.md](STORE.md). Icon: `assets/brand/icon_1024.png` (Apple) and `icon_512.png` (Play). Feature graphic: `assets/brand/feature_1024x500.png`. Take screenshots with `tests/shots.tscn` at `--resolution 1290x2796` (or whatever size the store asks for). Answer the age rating forms as cartoon violence, no gambling: rewards are never bought or randomised for money.
