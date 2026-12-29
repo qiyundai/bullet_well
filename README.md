@@ -54,6 +54,7 @@ godot --headless --path . res://tests/unit.tscn      # economy, saves, unlocks, 
 godot --headless --path . res://tests/purchases.tscn
 godot --headless --path . res://tests/ranked.tscn
 godot --headless --path . res://tests/counts.tscn    # optional play counts
+godot --headless --path . res://tests/ages.tscn      # store age checks
 godot --headless --path . res://tests/languages.tscn
 godot --headless --path . res://tests/licences.tscn  # every licence text is complete
 godot --headless --path . res://tests/flow.tscn      # menu, touch, death, revive, results

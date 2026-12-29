@@ -22,7 +22,7 @@ func endpoint() -> String:
 
 
 func enabled() -> bool:
-	return Iap.daily_available() and not endpoint().is_empty()
+	return Iap.daily_available() and not endpoint().is_empty() and Ages.online()
 
 
 func board(wide: bool) -> String:

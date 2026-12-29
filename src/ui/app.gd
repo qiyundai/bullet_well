@@ -31,12 +31,14 @@ func _ready() -> void:
 	Save.achievement.connect(func(a: Dictionary) -> void: toast("ui/trophy", a.name, Languages.text("+%d coins") % int(a.coins)))
 	Iap.message.connect(func(t: String) -> void: toast("ui/bag", t, ""))
 	Iap.well_day_changed.connect(_refresh_well)
+	Ages.changed.connect(_online_changed)
 	Leaderboard.sent.connect(func(s: Dictionary) -> void: toast("ui/trophy", "Ranked score sent", Languages.text("Rank #%d") % int(s.personal.rank)))
 	var resend := Timer.new()
 	resend.wait_time = 30.0
 	resend.autostart = true
 	resend.timeout.connect(func() -> void:
 		if game == null:
+			Ages.retry()
 			Leaderboard.send_unsent())
 	add_child(resend)
 	_live = scene_file_path != ""
@@ -69,6 +71,7 @@ func play_intro() -> void:
 
 func _open() -> void:
 	show_menu()
+	Ages.check()
 	if _live and not Device.pc and Save.setting("controls") == "":
 		set_overlay(ControlsScreen.new(self, _ask_share))
 	elif _live:
@@ -76,8 +79,15 @@ func _open() -> void:
 
 
 func _ask_share() -> void:
-	if not Save.setting("share_asked"):
+	if Ages.online() and not Save.setting("share_asked"):
 		set_overlay(ShareScreen.new(self))
+
+
+func _online_changed() -> void:
+	if _screen is ChallengeScreen or _screen is LeaderboardScreen:
+		show_daily()
+	elif _live and _screen is MenuScreen and _overlay == null:
+		_ask_share()
 
 
 func _notification(what: int) -> void:

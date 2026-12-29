@@ -1,0 +1,9 @@
+[configuration]
+
+entry_symbol = "age_check_entry"
+compatibility_minimum = "4.7"
+include_tags = ["ios"]
+
+[libraries]
+
+ios = "ios/AgeCheck.xcframework"

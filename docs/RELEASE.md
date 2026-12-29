@@ -28,11 +28,14 @@ Set `GODOT_ANDROID_KEYSTORE_RELEASE_PATH`, `GODOT_ANDROID_KEYSTORE_RELEASE_USER`
 ```
 godot --headless --path . --install-android-build-template --export-release "Android Play" build/android/bullet-well.aab
 ```
+In Play Console, open **Age signals** and leave the age bands at their defaults. They include 13.
+
 Raise `version/code` for every upload. For a phone on USB, export the `Android APK` preset with `--export-debug` and `adb install -r` it.
 
 ## 6. iOS build (needs a Mac)
-Set your team ID in `export_presets.cfg`, then:
+Set your team ID in `export_presets.cfg`. On developer.apple.com, turn on **Declared Age Range** for the app ID. Then:
 ```
+GODOT=$(which godot) addons/age-check/native/ios/build.sh
 godot --headless --path . --export-release iOS build/ios/BulletWell.ipa
 open build/ios/BulletWell.xcodeproj
 ```
@@ -49,12 +52,15 @@ In Xcode: let packages resolve, choose your team, add the **In-App Purchase** ca
 - [ ] Confirm store outages leave endless play available and allow retrying the store.
 - [ ] Phone call or app switch mid-run pauses the game
 - [ ] Progress survives force-quit and update
+- [ ] Store tests in [AGE_CHECKS.md](AGE_CHECKS.md)
 
 - [ ] Listen to all music and effects on phone speakers
 
 Rights: confirm you own or licensed the original theme (`legacy/Audio/bullet_well_bgm.wav`).
 
-Licences: after updating godot-iap or the Android template, export once, then run `python tools/build_licences.py` with `JAVA_HOME` set.
+Before any later update, read “When you change the game” in [AGE_CHECKS.md](AGE_CHECKS.md).
+
+Licences: after updating godot-iap, age-check or the Android template, export once, then run `python tools/build_licences.py` with `JAVA_HOME` set.
 
 ## 8. Listing
 Text is in [STORE.md](STORE.md). Icon: `assets/brand/icon_1024.png` (Apple) and `icon_512.png` (Play). Feature graphic: `assets/brand/feature_1024x500.png`. Take screenshots with `tests/shots.tscn` at `--resolution 1290x2796` (or whatever size the store asks for). Answer the age rating forms as cartoon violence, no gambling: rewards are never bought or randomised for money.

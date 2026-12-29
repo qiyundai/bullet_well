@@ -1,6 +1,6 @@
 """Collects the licence texts of every library in the Android build into assets/licences/android.json.
 
-Run again after changing godot-iap or the Godot Android template:
+Run again after changing godot-iap, age-check or the Godot Android template:
   JAVA_HOME=<jdk> ANDROID_HOME=<sdk> python tools/build_licences.py
 Reads the libraries Gradle already downloaded for an Android export, so export once first. Uses no network.
 """
@@ -17,6 +17,7 @@ APACHE = ("androidx.", "com.google.android.datatransport", "com.google.firebase"
 
 gdap = (R / "addons/godot-iap/android/GodotIap.gdap").read_text(encoding="utf8")
 remote = json.loads(re.search(r"^remote=(\[.*\])", gdap, re.M)[1])
+remote += json.loads(re.search(r"ANDROID_LIBRARIES := (\[.*\])", (R / "addons/age-check/plugin.gd").read_text(encoding="utf8"))[1])
 # The wrapper is started through Java, because the Windows batch file splits arguments at "|".
 tree = subprocess.run([str(Path(os.environ["JAVA_HOME"]) / "bin/java"), "-cp", "gradle/wrapper/gradle-wrapper.jar", "org.gradle.wrapper.GradleWrapperMain",
     "--offline", "-q", "dependencies", "--configuration", "standardReleaseRuntimeClasspath", "-Pplugins_remote_binaries=" + "|".join(remote)],

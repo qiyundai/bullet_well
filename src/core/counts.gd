@@ -22,7 +22,7 @@ static func _endpoint() -> String:
 
 
 func enabled() -> bool:
-	return Save.setting("share_counts") and url != ""
+	return Save.setting("share_counts") and url != "" and Ages.online()
 
 
 ## Either answer also settles the first-launch question. No keeps nothing back to send later.
