@@ -12,7 +12,9 @@
 
 **Purchases.** Google Play or the App Store handles the optional one-time Daily Well purchase. The game checks purchase status with the store and saves access on your device for offline play. We never receive your payment details.
 
-**Children.** The game is not directed at children under 13.
+**Age range.** Where a law requires it, the game asks Google Play or the App Store for your age range when it starts. The answer stays on your device. We save only whether Global scores and play counts are allowed, never your age, and we don't send it to anyone or use it for anything else.
+
+**Children.** The game is not directed at children under 13. If the store tells us a player is under 13, Global scores and play counts are turned off, and their guest identifier, unsent scores and waiting tallies are deleted from the device.
 
 **Your choices.** Turn Share play counts off in Settings at any time. This also discards tallies waiting to be sent. Totals already received can't be traced back to you. Use Play instead of Global scores to stay off the leaderboard. Erase progress in Settings to clear local progress, settings and the guest identifier while keeping your purchase. Existing rankings expire on the UTC schedule. Use Restore Daily Well in Settings with the same store account after reinstalling.
 

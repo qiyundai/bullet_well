@@ -24,7 +24,8 @@ func _fill() -> void:
 		_toggle("Fullscreen", "fullscreen")
 	_toggle("Controller vibration" if Device.pc else "Vibration", "haptics")
 	_toggle("Screen shake", "shake")
-	_toggle("Share play counts", "share_counts")
+	if Ages.online():
+		_toggle("Share play counts", "share_counts")
 	if Device.pc:
 		_controls()
 	else:
@@ -67,6 +68,7 @@ func _fill() -> void:
 
 func _ready() -> void:
 	Iap.changed.connect(_fill)
+	Ages.changed.connect(_fill)
 
 
 func _wide(text: String, color: String, on_press: Callable) -> Button:

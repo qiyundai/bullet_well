@@ -30,7 +30,7 @@ func _notification(what: int) -> void:
 
 static func defaults() -> Dictionary:
 	return {
-		"version": VERSION, "coins": 0, "xp": 0, "level": 1, "daily_well_owned": false, "preview_guest": "", "unsent": [],
+		"version": VERSION, "coins": 0, "xp": 0, "level": 1, "daily_well_owned": false, "online": "", "preview_guest": "", "unsent": [],
 		"counts": {}, "counted": {"first": 0, "last": 0},
 		"owned": {"character": ["pip"], "gun": ["blaster"], "hat": ["none"], "trail": ["none"]},
 		"equipped": {"character": "pip", "gun": "blaster", "hat": "none", "trail": "none"},
@@ -126,12 +126,24 @@ func flush() -> void:
 func reset_all() -> void:
 	var keep_daily_well: bool = data.daily_well_owned
 	var language: String = data.settings.language
+	var online: String = data.online
 	data = defaults()
+	data.online = online
 	data.settings.language = language
 	data.daily_well_owned = keep_daily_well
 	_sanitize()
 	flush()
 	coins_changed.emit()
+
+
+## Removes everything Global scores and play counts keep on this device.
+func forget_online() -> void:
+	data.preview_guest = ""
+	data.unsent = []
+	data.counts = {}
+	data.counted = {"first": 0, "last": 0}
+	data.settings.share_counts = false
+	data.settings.share_asked = false
 
 
 # --- Economy ----------------------------------------------------------------

@@ -7,7 +7,11 @@ env:
   GODOT: "4.7.2-stable"
 jobs:
   build:
-    runs-on: macos-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        mac: [macos-latest, xcode-27]     # Xcode 26 and 27
+    runs-on: ${{ matrix.mac }}
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
@@ -26,9 +30,20 @@ jobs:
           "$BIN" --headless --path . --import || true
           "$BIN" --headless --path . res://tests/unit.tscn
           "$BIN" --headless --path . res://tests/flow.tscn
+          "$BIN" --headless --path . res://tests/ages.tscn
+      - name: Age check
+        run: |
+          xcodebuild -version
+          swiftc --version
+          GODOT="$BIN" addons/age-check/native/ios/build.sh
       - name: Export and compile
         run: |
           mkdir -p build/ios
           "$BIN" --headless --path . --export-release iOS build/ios/BulletWell.ipa
           xcodebuild -project build/ios/BulletWell.xcodeproj -scheme BulletWell -configuration Release \
-            -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO build
+            -destination generic/platform=iOS CODE_SIGNING_ALLOWED=NO SYMROOT="$PWD/build/ios/out" build
+          app=$(find build/ios/out -name '*.app' -type d | head -1)
+          nm "$app/$(plutil -extract CFBundleExecutable raw "$app/Info.plist")" | grep -q age_check_entry
+          # A strong link would stop the game from opening on iOS 17 to 25.
+          otool -L "$app/$(plutil -extract CFBundleExecutable raw "$app/Info.plist")" | grep 'DeclaredAgeRange.*weak'
+          grep -q declared-age-range build/ios/BulletWell/BulletWell.entitlements

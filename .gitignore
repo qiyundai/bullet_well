@@ -5,6 +5,7 @@
 
 # Build output and secrets
 /build/
+/addons/age-check/ios/
 /Export/
 *.keystore
 *.jks

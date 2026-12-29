@@ -22,6 +22,7 @@ config/icon="res://assets/brand/icon_512.png"
 [autoload]
 
 Save="*res://src/core/save.gd"
+Ages="*res://src/core/ages.gd"
 Sfx="*res://src/core/sfx.gd"
 Iap="*res://src/core/iap.gd"
 Leaderboard="*res://src/core/leaderboard.gd"
@@ -42,7 +43,7 @@ window/size/window_height_override.pc=720
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/godot-iap/plugin.cfg")
+enabled=PackedStringArray("res://addons/age-check/plugin.cfg", "res://addons/godot-iap/plugin.cfg")
 
 [gui]
 

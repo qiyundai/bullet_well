@@ -80,7 +80,8 @@ func _ready() -> void:
 	ok(android.entries.all(func(e: Dictionary) -> bool: return e.text in all and e.text.length() > 500), "Android texts are complete")
 	var gdap := ConfigFile.new()
 	gdap.load("res://addons/godot-iap/android/GodotIap.gdap")
-	ok(android.made_for == Array(gdap.get_value("dependencies", "remote")), "made for the add-on version in use (else run tools/build_licences.py)")
+	var age := RegEx.create_from_string("ANDROID_LIBRARIES := (\\[.*\\])").search(FileAccess.get_file_as_string("res://addons/age-check/plugin.gd"))
+	ok(android.made_for == Array(gdap.get_value("dependencies", "remote")) + JSON.parse_string(age.get_string(1)), "made for the add-on versions in use (else run tools/build_licences.py)")
 	l.on_back()
 	ok(app._overlay == null and app._screen is SettingsScreen, "back returns to Settings")
 	Device.pc = true
