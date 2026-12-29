@@ -116,6 +116,11 @@ func tour(state: String) -> void:
 		Save.data.settings.controls = "two"
 	app.set_overlay(ShareScreen.new(app))
 	await look("share question %s" % state)
+	var l := LicencesScreen.new(app)
+	app.set_overlay(l)
+	await look("licences %s" % state)
+	l.read("Parts inside Godot", LicencesScreen.godot_parts())
+	await look("licence text %s" % state)
 	app.set_overlay(null)
 	# Every mission text, finished and unfinished.
 	var keep: Array = Save.data.missions.duplicate(true)

@@ -9,7 +9,7 @@ func _init(a: App, title: String, wide_column := 1440.0) -> void:
 	column = wide_column if a.wide() else 720.0
 	wallpaper()
 	frame()
-	header(title, a.show_menu)
+	header(title, on_back)
 
 
 func on_back() -> bool:
