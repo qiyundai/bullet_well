@@ -40,9 +40,11 @@ Every Sunday from 00:00 to 24:00 UTC, anyone can open **Daily Well → Global sc
 
 ## Demo
 
-`Device.demo` is on in the Web, Windows and Linux demo presets and when running with `-- demo`. The demo uses the content listed in `DB.DEMO` in `src/data/db.gd` and its own save file (`demo.json`). Run `python tools/package_demo.py --godot PATH_TO_GODOT` to build and verify all three archives.
+Run `python tools/package_demo.py --godot PATH_TO_GODOT` to build the Web, Windows and Linux demos. Publish only the verified archives in `build/demo-release/files`. The packager creates a temporary project with its own presets, catalogue, translations, gameplay scripts and approved assets. It tests that project before export and checks the contents of each pack.
 
-`godot --headless --path . --export-release "Windows Demo" build/windows-demo/BulletWellDemo.exe`
+For local playtesting, `-- demo` enables the demo rules and separate save file (`demo.json`) in the full project. This flag alone leaves all content on disk.
+
+Keep the demo selection in `DB.DEMO` in `src/data/db.gd`. In `src/game`, put full-only logic in standalone `if not Device.demo:` blocks without an `else`, use `_full_` for full-only functions and fields, and `FULL_` for full-only constants. Keep these field and constant declarations on one line. Update `tools/package_demo.py` and `tools/demo_smoke.gd.in` when the demo content changes.
 
 ## Tests
 

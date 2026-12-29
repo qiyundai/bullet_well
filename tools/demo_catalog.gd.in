@@ -1,0 +1,93 @@
+extends SceneTree
+
+const Source := preload("res://source.gd")
+const COLLECTIONS := {
+	"character": "CHARACTERS", "gun": "GUNS", "hat": "HATS", "trail": "TRAILS", "trophies": "ACHIEVEMENTS"
+}
+
+
+func _initialize() -> void:
+	var script: Script = Source
+	var full := script.get_script_constant_map()
+	var demo := {
+		"PX_PER_POINT": Source.PX_PER_POINT,
+		"BIOMES": Source.BIOMES.slice(0, Source.DEMO.stages),
+		"LOOP_FROM": Source.BIOMES[Source.DEMO.stages].from,
+		"LOOP_LEN": Source.LOOP_LEN,
+		"PLAT_ART": {}, "BOSSES": {}, "ENEMIES": {},
+		"EVENTS": Source.EVENTS,
+		"UPGRADES": Source.UPGRADES.duplicate(true),
+		"PERKS": Source.PERKS,
+		"POWERUPS": Source.POWERUPS,
+		"MISSIONS": Source.MISSIONS,
+		"DAILY_REWARDS": Source.DAILY_REWARDS,
+		"FULL_STAGES": Source.FULL_STAGES,
+		"FULL_UNLOCKS": Source.FULL_UNLOCKS,
+		"DEMO": Source.DEMO,
+	}
+	for stage: Dictionary in demo.BIOMES:
+		demo.PLAT_ART[stage.id] = Source.PLAT_ART[stage.id]
+		if not stage.boss.is_empty():
+			demo.BOSSES[stage.boss] = Source.BOSSES[stage.boss]
+		for spawn: Array in stage.enemies:
+			demo.ENEMIES[spawn[0]] = Source.ENEMIES[spawn[0]]
+	for upgrade: Dictionary in demo.UPGRADES:
+		upgrade.costs = upgrade.costs.slice(0, Source.DEMO.upgrade_levels)
+	var ids := {
+		"stage": _ids(demo.BIOMES), "platform": demo.PLAT_ART.values(),
+		"boss": demo.BOSSES.keys(), "enemy": demo.ENEMIES.keys(),
+		"perk": _ids(demo.PERKS), "powerup": demo.POWERUPS.keys(),
+		"event": demo.EVENTS.keys(), "upgrade": _ids(demo.UPGRADES),
+	}
+	for kind: String in COLLECTIONS:
+		var key: String = COLLECTIONS[kind]
+		var allowed: Array = Source.DEMO[kind]
+		demo[key] = full[key].filter(func(item: Dictionary) -> bool: return item.id in allowed)
+		ids[kind] = _ids(demo[key])
+		if ids[kind].size() != allowed.size() or not allowed.all(func(id: String) -> bool: return id in ids[kind]):
+			push_error("Invalid demo entries for " + kind)
+			quit(1)
+			return
+	var removed := _messages(full)
+	for key: String in _messages(demo):
+		removed.erase(key)
+	var constants := PackedStringArray()
+	for key: String in demo:
+		var value: Variant = demo[key]
+		var annotation := ": Array[Dictionary] =" if value is Array and value.get_typed_builtin() == TYPE_DICTIONARY else " :="
+		constants.append("const %s%s %s" % [key, annotation, _literal(value)])
+	var output := FileAccess.open("res://demo.json", FileAccess.WRITE)
+	output.store_string(JSON.stringify({"ids": ids, "removed": removed.keys(), "constants": "\n".join(constants)}))
+	output.close()
+	quit()
+
+
+func _ids(items: Array) -> Array:
+	return items.map(func(item: Dictionary) -> String: return item.id)
+
+
+func _messages(catalog: Dictionary) -> Dictionary:
+	var keys := {}
+	for collection: Variant in catalog.values():
+		if collection is Dictionary:
+			collection = collection.values()
+		if collection is Array:
+			for item: Variant in collection:
+				if item is Dictionary:
+					for field in ["name", "desc", "tip", "sub", "text"]:
+						if field in item:
+							keys[item[field]] = true
+	return keys
+
+
+func _literal(value: Variant) -> String:
+	var parts := PackedStringArray()
+	if value is Dictionary:
+		for key in value:
+			parts.append("%s: %s" % [var_to_str(key), _literal(value[key])])
+		return "{" + ", ".join(parts) + "}"
+	if value is Array:
+		for item in value:
+			parts.append(_literal(item))
+		return "[" + ", ".join(parts) + "]"
+	return var_to_str(value)

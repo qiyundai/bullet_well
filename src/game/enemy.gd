@@ -1,10 +1,7 @@
 class_name Enemy extends Node2D
-## All regular enemies. Each kind has a _tick_<kind> method and an optional entry in SIZE.
 
-const SIZE := {"crawler": 62.0, "bat": 66.0, "spider": 60.0, "spitter": 64.0, "frog": 56.0, "hedgehog": 54.0,
-	"thwomp": 82.0, "saw": 74.0, "turret": 62.0, "slug": 58.0, "bomb": 58.0, "ghost": 66.0, "eye": 68.0, "jelly": 66.0}
-## Kinds that need a ledge or wall row, placed when the level generates one.
-const PLACED: Array[String] = ["spitter", "frog", "slug", "bomb", "turret", "saw", "thwomp"]
+const SIZE := {"crawler": 62.0, "spider": 60.0, "spitter": 64.0, "frog": 56.0}
+const FULL_SIZE := {"bat": 66.0, "hedgehog": 54.0, "thwomp": 82.0, "saw": 74.0, "turret": 62.0, "slug": 58.0, "bomb": 58.0, "ghost": 66.0, "eye": 68.0, "jelly": 66.0}
 
 var game: Game
 var kind := "crawler"
@@ -14,7 +11,7 @@ var radius := 24.0
 var vel := Vector2.ZERO
 var plat: Platform
 var side := -1.0
-var frozen := 0.0
+var _full_frozen := 0.0
 var state := 0
 var t := 0.0
 var cool := 0.0
@@ -22,6 +19,14 @@ var _sprite := Sprite2D.new()
 var _base_scale := 1.0
 var _anchor := Vector2.ZERO
 var _frames: Array[Texture2D] = []
+var _behavior: Callable
+
+
+static func is_placed(k: String) -> bool:
+	if not Device.demo:
+		if k in ["slug", "bomb", "turret", "saw", "thwomp"]:
+			return true
+	return k in ["spitter", "frog"]
 
 
 func setup(g: Game, k: String, pos: Vector2, on: Platform = null, s := 0.0) -> void:
@@ -32,14 +37,24 @@ func setup(g: Game, k: String, pos: Vector2, on: Platform = null, s := 0.0) -> v
 	side = s if s != 0.0 else (-1.0 if randf() < 0.5 else 1.0)
 	z_index = 4
 	_anchor = pos
-	radius = float(SIZE[k]) * 0.38
+	var width: float = SIZE.get(k, 0.0)
+	var animated := k == "crawler"
+	if k in SIZE:
+		_behavior = Callable(self, "_tick_" + k)
+	if not Device.demo:
+		if k in FULL_SIZE:
+			width = FULL_SIZE[k]
+			animated = k == "bat"
+			_behavior = Callable(self, "_full_tick_" + k)
+			_full_setup()
+	radius = width * 0.38
 	t = randf() * 2.0
-	if k in ["crawler", "bat"]:
+	if animated:
 		_frames = [DB.tex("enemies/%s_a" % k), DB.tex("enemies/%s_b" % k)]
 	else:
 		_frames = [DB.tex("enemies/" + k)]
 	_sprite.texture = _frames[0]
-	_base_scale = float(SIZE[k]) / maxf(_frames[0].get_width(), _frames[0].get_height())
+	_base_scale = width / maxf(_frames[0].get_width(), _frames[0].get_height())
 	_sprite.scale = Vector2.ONE * _base_scale
 	add_child(_sprite)
 	match k:
@@ -47,6 +62,12 @@ func setup(g: Game, k: String, pos: Vector2, on: Platform = null, s := 0.0) -> v
 			position.x = Game.LEFT + 20.0 if side < 0 else Game.RIGHT - 20.0
 			_sprite.rotation = -PI * 0.5
 			_sprite.flip_v = side < 0
+		"spitter":
+			cool = 1.0
+
+
+func _full_setup() -> void:
+	match kind:
 		"bat":
 			position.x = Game.LEFT + 20.0 if side < 0 else Game.RIGHT - 20.0
 			vel.x = -side * 170.0
@@ -56,19 +77,19 @@ func setup(g: Game, k: String, pos: Vector2, on: Platform = null, s := 0.0) -> v
 			position.x = Game.LEFT + 26.0 if side < 0 else Game.RIGHT - 26.0
 			_sprite.flip_h = side > 0
 			cool = 1.2
-		"spitter", "bomb":
+		"bomb":
 			cool = 1.0
 		"eye":
 			cool = 1.6
-		"spider":
-			_anchor.y = pos.y
 		"saw":
 			vel.x = side * 190.0
 
 
 func shootable() -> bool:
-	# As in the prototype: a crawler that has jumped off the wall can't be shot down.
-	return alive and kind != "saw" and not (kind == "crawler" and state == 1)
+	if not Device.demo:
+		if kind == "saw":
+			return false
+	return alive and not (kind == "crawler" and state == 1)
 
 
 func tick(dt: float) -> void:
@@ -78,18 +99,19 @@ func tick(dt: float) -> void:
 		rotation += 9.0 * dt * side
 		dead = position.y > game.cam_y + game.view_h * 0.5 + 120.0
 		return
-	if frozen > 0.0:
-		frozen -= dt
-		dt *= 0.3
-		_sprite.modulate = Color(0.6, 0.85, 1.4)
-	else:
-		_sprite.modulate = Color.WHITE
+	if not Device.demo:
+		if _full_frozen > 0.0:
+			_full_frozen -= dt
+			dt *= 0.3
+			_sprite.modulate = Color(0.6, 0.85, 1.4)
+		else:
+			_sprite.modulate = Color.WHITE
 	dt *= game.enemy_speed
 	t += dt
 	cool -= dt
 	if _frames.size() > 1:
 		_sprite.texture = _frames[int(t * 7.0) % 2]
-	call("_tick_" + kind, dt)
+	_behavior.call(dt)
 	if position.y > game.cam_y + game.view_h * 0.5 + (260.0 if kind != "crawler" else 520.0):
 		dead = true
 	_touch()
@@ -102,15 +124,18 @@ func _touch() -> void:
 	var q := Vector2(p.position.x, clampf(position.y, p.position.y - 16.0, p.position.y + 22.0))
 	if q.distance_to(position) > radius + 11.0:
 		return
-	var stomper := p.char_id == "boulder" or game.perk("anvil") > 0
-	if stomper and p.vel.y > 60.0 and p.position.y + 20.0 < position.y and kind != "saw":
+	var stomper := game.perk("anvil") > 0
+	if not Device.demo:
+		stomper = kind != "saw" and (stomper or p.char_id == "boulder")
+	if stomper and p.vel.y > 60.0 and p.position.y + 20.0 < position.y:
 		p.vel.y = -620.0
 		p.invuln = maxf(p.invuln, 0.25)
 		game.kill_enemy(self, 0, 0, "stomp")
 		return
-	if kind == "bomb":
-		_explode()
-		return
+	if not Device.demo:
+		if kind == "bomb":
+			_full_explode()
+			return
 	var dir := (p.position - position).normalized()
 	p.hurt(dir if dir != Vector2.ZERO else Vector2.UP, kind)
 
@@ -119,9 +144,10 @@ func die(dir: Vector2) -> void:
 	if not alive:
 		return
 	alive = false
-	if kind == "bomb":
-		_explode()
-		return
+	if not Device.demo:
+		if kind == "bomb":
+			_full_explode()
+			return
 	vel = Vector2(dir.x * 160.0, -320.0)
 	z_index = 8
 
@@ -150,7 +176,7 @@ func _tick_crawler(dt: float) -> void:
 		_sprite.rotation = vel.y * 0.0006 * (-1.0 if _sprite.flip_h else 1.0)
 
 
-func _tick_bat(dt: float) -> void:
+func _full_tick_bat(dt: float) -> void:
 	position.x += vel.x * dt
 	position.y = _anchor.y + sin(t * 3.2) * 46.0
 	_anchor.y += (clampf(game.player.position.y - 60.0 - _anchor.y, -1.0, 1.0)) * 46.0 * dt
@@ -234,7 +260,7 @@ func _tick_frog(dt: float) -> void:
 			cool = 1.7
 
 
-func _tick_hedgehog(dt: float) -> void:
+func _full_tick_hedgehog(dt: float) -> void:
 	vel.y = minf(vel.y + 900.0 * dt, 560.0)
 	var prev := position.y + 22.0
 	position += vel * dt
@@ -248,7 +274,7 @@ func _tick_hedgehog(dt: float) -> void:
 			vel.y = -170.0 if vel.y > 260.0 else 0.0
 
 
-func _tick_thwomp(dt: float) -> void:
+func _full_tick_thwomp(dt: float) -> void:
 	match state:
 		0:
 			_sprite.offset = Vector2.ZERO
@@ -266,7 +292,7 @@ func _tick_thwomp(dt: float) -> void:
 			position.y += vel.y * dt
 
 
-func _tick_saw(dt: float) -> void:
+func _full_tick_saw(dt: float) -> void:
 	position.x += vel.x * dt
 	_sprite.rotation += 11.0 * dt
 	if (position.x < Game.LEFT + 30.0 and vel.x < 0) or (position.x > Game.RIGHT - 30.0 and vel.x > 0):
@@ -274,7 +300,7 @@ func _tick_saw(dt: float) -> void:
 	queue_redraw()
 
 
-func _tick_turret(_dt: float) -> void:
+func _full_tick_turret(_dt: float) -> void:
 	var near := absf(game.player.position.y - position.y) < 220.0
 	if not near:
 		cool = maxf(cool, 0.7)
@@ -285,14 +311,14 @@ func _tick_turret(_dt: float) -> void:
 		Sfx.play("shoot", 0.4)
 
 
-func _tick_slug(dt: float) -> void:
+func _full_tick_slug(dt: float) -> void:
 	if plat != null and is_instance_valid(plat):
 		_anchor.x = sin(t * 1.3) * maxf(0.0, plat.half - 16.0)
 		_sprite.flip_h = cos(t * 1.3) < 0.0
 	_stick_to_ledge(20.0, dt)
 
 
-func _tick_bomb(dt: float) -> void:
+func _full_tick_bomb(dt: float) -> void:
 	_anchor.x = 0.0
 	_stick_to_ledge(26.0, dt)
 	if state == 0:
@@ -305,17 +331,17 @@ func _tick_bomb(dt: float) -> void:
 		_sprite.scale = Vector2.ONE * _base_scale * k
 		_sprite.modulate = Color(2.0, 1.2, 1.0) if fmod(t, 0.16) < 0.08 else Color.WHITE
 		if cool <= 0.0:
-			_explode()
+			_full_explode()
 	queue_redraw()
 
 
-func _explode() -> void:
+func _full_explode() -> void:
 	alive = false
 	dead = true
 	game.explode(position, 125.0, true, 0)
 
 
-func _tick_ghost(dt: float) -> void:
+func _full_tick_ghost(dt: float) -> void:
 	# Shy: only moves while you face away from it.
 	var d := game.player.position - position
 	var watched := signf(-d.x) == game.player.facing
@@ -329,7 +355,7 @@ func _tick_ghost(dt: float) -> void:
 		game.fx.puff(position, Color(0.7, 1, 0.95, 0.6), 8)
 
 
-func _tick_eye(dt: float) -> void:
+func _full_tick_eye(dt: float) -> void:
 	var want := Vector2(Game.LEFT + 86.0 if side < 0 else Game.RIGHT - 86.0, game.cam_y - game.view_h * 0.24)
 	position = position.lerp(want + Vector2(sin(t) * 40.0, cos(t * 1.4) * 34.0), 1.0 - exp(-1.6 * dt))
 	_sprite.rotation = sin(t * 2.0) * 0.12
@@ -348,7 +374,7 @@ func _tick_eye(dt: float) -> void:
 		game.fx.puff(position, Color(0.4, 0.2, 0.7), 8)
 
 
-func _tick_jelly(dt: float) -> void:
+func _full_tick_jelly(dt: float) -> void:
 	position.y += (52.0 + maxf(0.0, sin(t * 3.0)) * 120.0) * dt
 	position.x = _anchor.x + sin(t * 1.1) * 110.0
 	position.x = clampf(position.x, Game.LEFT + 34.0, Game.RIGHT - 34.0)
@@ -360,7 +386,12 @@ func _draw() -> void:
 		return
 	if kind == "spider":
 		draw_line(Vector2(0, -20), Vector2(0, game.cam_y - game.view_h * 0.5 - 100.0 - position.y), Color(1, 1, 1, 0.6), 2.5)
-	elif kind == "saw":
+	if not Device.demo:
+		_full_draw()
+
+
+func _full_draw() -> void:
+	if kind == "saw":
 		var l := Game.LEFT + 24.0 - position.x
 		var r := Game.RIGHT - 24.0 - position.x
 		draw_line(Vector2(l, 0), Vector2(r, 0), Color(0, 0, 0, 0.55), 7.0)

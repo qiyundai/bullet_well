@@ -142,7 +142,7 @@ func _next_goal() -> void:
 	if pick.is_empty():
 		if Device.demo and Save.KINDS.keys().all(func(k: String) -> bool: return Save.data.owned[k].size() >= DB.DEMO[k].size()):
 			text("Demo complete!", 26, Color("8be04a"))
-			text(Languages.text("The full game has %d more unlocks and %d more stages.") % [_full_game_unlocks(), DB.BIOMES.size() - DB.stages()], 20)
+			text(Languages.text("The full game has %d more unlocks and %d more stages.") % [_additional_unlocks(), DB.FULL_STAGES - DB.stages()], 20)
 		return
 	var p := Kit.panel("dark", 14)
 	var r := Kit.hbox(14)
@@ -155,10 +155,10 @@ func _next_goal() -> void:
 	box.add_child(p)
 
 
-static func _full_game_unlocks() -> int:
-	var n := 0
+static func _additional_unlocks() -> int:
+	var n := DB.FULL_UNLOCKS
 	for k: String in Save.KINDS:
-		n += Save.items(k).filter(func(i: Dictionary) -> bool: return not DB.available(k, i.id)).size()
+		n -= DB.DEMO[k].size()
 	return n
 
 
