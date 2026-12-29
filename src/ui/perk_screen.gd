@@ -33,7 +33,7 @@ func _deal(choices: Array) -> void:
 	for p: Dictionary in choices:
 		var b := Kit.button("", "card", _pick.bind(p.id))
 		var wide := app.wide()
-		b.custom_minimum_size = Vector2(320, 380) if wide else Vector2(0, 150)
+		b.custom_minimum_size = Vector2(320, 416) if wide else Vector2(0, 178)
 		var r: BoxContainer = Kit.vbox(16) if wide else Kit.hbox(18)
 		r.alignment = BoxContainer.ALIGNMENT_CENTER
 		r.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, 24)
@@ -48,11 +48,10 @@ func _deal(choices: Array) -> void:
 		var have := app.game.perk(p.id)
 		var n := Kit.label(p.name, 30, Kit.CREAM)
 		v.add_child(n)
-		if wide:
-			n.ready.connect(func() -> void: Kit.fit(n, 268.0))
+		n.ready.connect(func() -> void: Kit.fit(n, 268.0 if wide else 478.0))
 		v.add_child(Kit.label(p.desc, 22, Kit.MUTED, false, true))
 		if have > 0:
-			v.add_child(Kit.label("Level %d of %d" % [have + 1, int(p.max)], 19, Color("8be04a")))
+			v.add_child(Kit.label(Languages.text("Level %d of %d") % [have + 1, int(p.max)], 19, Color("8be04a")))
 		if wide:
 			for l: Label in v.get_children():
 				Kit.centered(l)
@@ -69,15 +68,15 @@ func _deal(choices: Array) -> void:
 	for c in _reroll.get_children():
 		c.queue_free()
 	if app.game.rerolls > 0:
-		_reroll.add_child(Kit.button("Reroll (%d)" % app.game.rerolls, "blue", func() -> void:
+		_reroll.add_child(Kit.button(Languages.text("Reroll (%d)") % app.game.rerolls, "blue", func() -> void:
 			app.game.rerolls -= 1
 			_deal(app.game.perk_choices()), "ui/retry", 26))
 	elif app.game.challenge.is_empty():
 		var cost := app.game.reroll_cost()
-		var b := Kit.button("Reroll  %s" % Kit.commas(cost), "blue", _pay_reroll, "pickups/coin", 26)
+		var b := Kit.button(Languages.text("Reroll  %s") % Kit.commas(cost), "blue", _pay_reroll, "pickups/coin", 26)
 		b.disabled = Save.data.coins < cost
 		_reroll.add_child(b)
-		_reroll.add_child(Kit.label("  You have %s" % Kit.commas(Save.data.coins), 22, Kit.MUTED))
+		_reroll.add_child(Kit.label(Languages.text("You have %s") % Kit.commas(Save.data.coins), 22, Kit.MUTED))
 
 
 func _pay_reroll() -> void:

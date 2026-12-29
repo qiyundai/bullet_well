@@ -19,7 +19,7 @@ func show_for(top: Screen) -> void:
 		items = [["accept", "Select"]]
 		if top.back_hint != "":
 			items.append(["back", top.back_hint])
-	var sig := "%s%s%s" % [items, Device.using_pad, Device.prompt("accept")]
+	var sig := "%s%s%s%s" % [items, Device.using_pad, Device.prompt("accept"), Languages.current]
 	if sig == _sig:
 		return
 	_sig = sig

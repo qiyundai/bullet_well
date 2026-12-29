@@ -40,7 +40,7 @@ static func defaults() -> Dictionary:
 		"bosses_beaten": [], "missions": [], "mission_serial": 0,
 		"daily": {"day": 0, "streak": 0, "challenge_day": 0, "challenge_best": 0, "challenge_won": 0,
 			"gifts_claimed": 0, "run_day": 0, "run_count": 0},
-		"settings": {"music": 0.7, "sfx": 0.9, "haptics": true, "shake": true, "flip_controls": false, "button_scale": 1.0, "controls": "", "fixed_stick": false, "stick_left": false, "thumb_response": 0.5, "one_response": 0.5, "left_hint": true, "fullscreen": true, "share_counts": false, "share_asked": false},
+		"settings": {"language": "", "music": 0.7, "sfx": 0.9, "haptics": true, "shake": true, "flip_controls": false, "button_scale": 1.0, "controls": "", "fixed_stick": false, "stick_left": false, "thumb_response": 0.5, "one_response": 0.5, "left_hint": true, "fullscreen": true, "share_counts": false, "share_asked": false},
 		"tutorial_done": false, "last_score": 0,
 	}
 
@@ -62,6 +62,7 @@ func load_profile() -> void:
 				data.version = VERSION
 			break
 	_sanitize()
+	Languages.apply(data.settings.language)
 
 
 ## Copies known keys only, so an old or damaged file can never remove a field.
@@ -80,6 +81,8 @@ func _merge(into: Dictionary, from: Dictionary) -> void:
 
 
 func _sanitize() -> void:
+	if not data.settings.language in Languages.NAMES:
+		data.settings.language = ""
 	data.daily.gifts_claimed = clampi(data.daily.gifts_claimed, 0, PLAY_GIFTS.size())
 	data.coins = maxi(0, data.coins)
 	data.level = maxi(1, data.level)
@@ -122,7 +125,9 @@ func flush() -> void:
 
 func reset_all() -> void:
 	var keep_daily_well: bool = data.daily_well_owned
+	var language: String = data.settings.language
 	data = defaults()
+	data.settings.language = language
 	data.daily_well_owned = keep_daily_well
 	_sanitize()
 	flush()
@@ -228,29 +233,29 @@ func check_unlocks() -> Array[Dictionary]:
 func unlock_text(item: Dictionary) -> String:
 	var u: Dictionary = item.unlock
 	if u.has("level"):
-		return "Reach level %d" % int(u.level)
+		return Languages.text("Reach level %d") % int(u.level)
 	if u.has("ach"):
 		var a := DB.find(DB.ACHIEVEMENTS, u.ach)
-		return "%s: %s" % [a.name, achievement_text(a)]
+		return "%s: %s" % [tr(a.name), achievement_text(a)]
 	return ""
 
 
 static func achievement_text(a: Dictionary) -> String:
 	var g := int(a.goal)
 	match a.stat:
-		"best": return "Score %d in one run" % g
-		"biome": return "Reach %s" % DB.BIOMES[g].name
-		"kills": return "Defeat %d enemies" % g
-		"close": return "Get %d close calls" % g
-		"trick": return "Get %d ricochet kills" % g
-		"bosses": return "Defeat a boss" if g == 1 else "Defeat %d bosses" % g
-		"boss_kinds": return "Defeat all %d bosses" % g
-		"coins": return "Collect %d coins" % g
-		"runs": return "Play %d runs" % g
-		"powerups": return "Grab %d power-ups" % g
-		"combo": return "Reach a %dx combo" % g
-		"dailies": return "Claim %d daily rewards" % g
-		_: return "Complete %d missions" % g
+		"best": return Languages.text("Score %d in one run") % g
+		"biome": return Languages.text("Reach %s") % Languages.text(DB.BIOMES[g].name)
+		"kills": return Languages.text("Defeat %d enemies") % g
+		"close": return Languages.text("Get %d close calls") % g
+		"trick": return Languages.text("Get %d ricochet kills") % g
+		"bosses": return Languages.text("Defeat a boss") if g == 1 else Languages.text("Defeat %d bosses") % g
+		"boss_kinds": return Languages.text("Defeat all %d bosses") % g
+		"coins": return Languages.text("Collect %d coins") % g
+		"runs": return Languages.text("Play %d runs") % g
+		"powerups": return Languages.text("Grab %d power-ups") % g
+		"combo": return Languages.text("Reach a %dx combo") % g
+		"dailies": return Languages.text("Claim %d daily rewards") % g
+		_: return Languages.text("Complete %d missions") % g
 
 
 # --- Missions ---------------------------------------------------------------
@@ -267,7 +272,7 @@ func _new_mission() -> Dictionary:
 
 
 static func mission_text(m: Dictionary) -> String:
-	return DB.find(DB.MISSIONS, m.id).text % int(m.goal)
+	return Languages.text(DB.find(DB.MISSIONS, m.id).text) % int(m.goal)
 
 
 func mission_done(m: Dictionary) -> bool:

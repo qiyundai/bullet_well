@@ -28,7 +28,7 @@ func _init(a: App) -> void:
 				r.add_child(Kit.icon("perks/" + p.id, 46))
 				var v := Kit.vbox(0)
 				v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-				v.add_child(Kit.label(p.name + (" x%d" % g.perk(p.id) if g.perk(p.id) > 1 else ""), 22))
+				v.add_child(Kit.label(tr(p.name) + (" x%d" % g.perk(p.id) if g.perk(p.id) > 1 else ""), 22))
 				v.add_child(Kit.label(p.desc, 17, Kit.MUTED, false, true))
 				r.add_child(v)
 				held.add_child(r)

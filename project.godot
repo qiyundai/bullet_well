@@ -52,6 +52,10 @@ theme/custom_font="res://assets/fonts/ui_font.tres"
 
 pointing/emulate_touch_from_mouse=true
 
+[internationalization]
+
+locale/translations=PackedStringArray("res://src/i18n/messages.es.translation", "res://src/i18n/messages.fr.translation", "res://src/i18n/messages.de.translation", "res://src/i18n/messages.it.translation", "res://src/i18n/messages.pt_BR.translation", "res://src/i18n/messages.ru.translation", "res://src/i18n/messages.pl.translation", "res://src/i18n/messages.tr.translation", "res://src/i18n/messages.ja.translation", "res://src/i18n/messages.ko.translation", "res://src/i18n/messages.zh_CN.translation", "res://src/i18n/messages.zh_TW.translation", "res://src/i18n/messages.id.translation", "res://src/i18n/messages.ar.translation", "res://src/i18n/messages.hi.translation", "res://src/i18n/messages.th.translation", "res://src/i18n/messages.vi.translation")
+
 [rendering]
 
 renderer/rendering_method="gl_compatibility"

@@ -35,6 +35,7 @@ func _ready() -> void:
 	Save.save_path = "user://test_licences.json"
 	Save.data = Save.defaults()
 	Save._sanitize()
+	Languages.apply("en")
 	Save.data.settings.sfx = 0.0
 	Save.data.settings.controls = "two"
 	Save.data.settings.share_asked = true
@@ -68,10 +69,13 @@ func _ready() -> void:
 	# The engine's copy stops a few words before the end of the last sentence.
 	var body := words(Engine.get_license_info()["OFL-1.1"]).trim_suffix(".")
 	ok("Font Diner" in ofl and "Reserved Font Name \"Frijole\"" in ofl and body in words(ofl) and "OTHER DEALINGS IN THE FONT SOFTWARE." in ofl, "Frijole has its copyright line and the full Open Font License")
+	for family: String in ["Noto Sans", "Noto Sans Arabic", "Noto Sans CJK", "Noto Sans Devanagari", "Noto Sans Thai"]:
+		var notice := FileAccess.get_file_as_string("res://assets/fonts/noto/%s-OFL.txt" % family.replace(" ", ""))
+		ok(texts.get(family, "") == notice and notice.begins_with("Copyright") and body in words(notice), family + " shows the full font notice")
 	var iap: String = texts["godot-iap and OpenIAP"]
 	ok("Copyright (c) 2025 hyo.dev" in iap and "Copyright (c) 2020-2024 Miguel de Icaza" in iap and iap.count("THE SOFTWARE IS PROVIDED") == 2, "godot-iap and SwiftGodot")
 	var android: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(LicencesScreen.ANDROID))
-	ok(texts.size() == 5 + android.entries.size(), "%d Android texts, each with its own button" % android.entries.size())
+	ok(texts.size() == 10 + android.entries.size(), "%d Android texts, each with its own button" % android.entries.size())
 	var all := "\n".join(PackedStringArray(texts.values()))
 	ok(android.entries.all(func(e: Dictionary) -> bool: return e.text in all and e.text.length() > 500), "Android texts are complete")
 	var gdap := ConfigFile.new()
@@ -81,7 +85,7 @@ func _ready() -> void:
 	ok(app._overlay == null and app._screen is SettingsScreen, "back returns to Settings")
 	Device.pc = true
 	l = LicencesScreen.new(app)
-	ok(buttons(l).size() == 5, "PC lists no Android libraries")
+	ok(buttons(l).size() == 10, "PC lists no Android libraries")
 	l.free()
 	print("LICENCES %d failed" % fails)
 	get_tree().quit(fails)

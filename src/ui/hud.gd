@@ -31,6 +31,7 @@ var _best_said := false
 func _init(a: App, g: Game) -> void:
 	app = a
 	game = g
+	layout_direction = LAYOUT_DIRECTION_LTR
 	set_anchors_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -98,7 +99,7 @@ void fragment(){ float d = distance(UV * view, at); COLOR = vec4(0.02, 0.01, 0.0
 		_hint.offset_right = -80
 		add_child(_hint)
 	elif not game.challenge.is_empty():
-		show_banner("DAILY CHALLENGE", "Beat %d to win" % int(game.challenge.goal), Kit.GOLD)
+		show_banner("DAILY CHALLENGE", Languages.text("Beat %d to win") % int(game.challenge.goal), Kit.GOLD)
 	else:
 		show_banner(game.biome.name, "", game.biome.tint)
 
@@ -169,10 +170,10 @@ func _build_wide() -> void:
 	var w := clampf(gap - 200.0, 170.0, 300.0)
 	var inset := maxf(20.0, minf(gap - 176.0 - w, 70.0))
 	var left := Kit.vbox(14)
-	left.position = Vector2(inset, 34)
 	left.custom_minimum_size.x = w
 	left.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(left)
+	left.position = Vector2(inset, 34)
 	_place = Kit.label("", 24, Kit.CREAM)
 	left.add_child(_place)
 	_biome_bar = Kit.bar(0.0, Color.WHITE, 24)
@@ -190,12 +191,12 @@ func _build_wide() -> void:
 	left.add_child(_combo_bar)
 
 	var right := Kit.vbox(12)
-	right.position = Vector2(view.x - inset - w, 34)
 	right.custom_minimum_size.x = w
 	right.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(right)
+	right.position = Vector2(view.x - inset - w, 34)
 	var row := Kit.hbox(12)
-	var best := Kit.label("BEST %d" % Save.data.stats.best if Save.data.stats.best > 0 else "", 26, Kit.MUTED)
+	var best := Kit.label(Languages.text("BEST %d") % Save.data.stats.best if Save.data.stats.best > 0 else "", 26, Kit.MUTED)
 	best.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	best.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	Kit.fit(best, w - 72.0 - 12.0)
@@ -215,16 +216,16 @@ func _build_wide() -> void:
 	_boss_box.add_child(_boss_name)
 	_boss_box.add_child(_boss_bar)
 	_boss_box.visible = false
-	_boss_box.position = Vector2(view.x * 0.5 - 290.0, 20)
 	_boss_box.custom_minimum_size.x = 580
 	_boss_box.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(_boss_box)
+	_boss_box.position = Vector2(view.x * 0.5 - 290.0, 20)
 
 
 func show_banner(title: String, sub: String, color: Color) -> void:
-	_banner_title.text = title
+	_banner_title.text = tr(title)
 	_banner_title.add_theme_color_override("font_color", color.lightened(0.25))
-	_banner_sub.text = sub
+	_banner_sub.text = tr(sub)
 	if _banner_tween != null:
 		_banner_tween.kill()
 	_banner.pivot_offset = Vector2(340, 40)
@@ -245,14 +246,16 @@ func _process(_dt: float) -> void:
 	var a := DB.biome_start(game.biome_idx)
 	var b := DB.biome_start(game.biome_idx + 1)
 	_biome_bar.value = float(game.score - a) / float(b - a)
-	if _place != null and _place.text != String(game.biome.name):
-		_place.text = game.biome.name
+	if _place != null and _place.text != tr(game.biome.name):
+		_place.text = tr(game.biome.name)
+		_place.add_theme_font_size_override("font_size", 24)
+		Kit.fit(_place, _perk_width + 50.0)
 	_combo.text = "x%d" % game.combo if game.combo > 1 else ""
 	_combo_bar.visible = game.combo > 1
 	_combo_bar.value = game.combo_left / (Game.COMBO_TIME + 0.5 * game.upgrade_level("nerve"))
 	_boss_box.visible = game.boss != null and game.boss.alive
 	if _boss_box.visible:
-		_boss_name.text = DB.BOSSES[game.boss.id].name
+		_boss_name.text = tr(DB.BOSSES[game.boss.id].name)
 		_boss_bar.value = float(game.boss.hp) / game.boss.max_hp
 	_dark.visible = game.event == "blackout"
 	if _dark.visible:
@@ -308,7 +311,7 @@ func _sync_perks() -> void:
 			if n > 0:
 				var r := Kit.hbox(10)
 				r.add_child(Kit.icon("perks/" + p.id, 40))
-				var l := Kit.label(p.name + (" x%d" % n if n > 1 else ""), 20, Kit.CREAM)
+				var l := Kit.label(tr(p.name) + (" x%d" % n if n > 1 else ""), 20, Kit.CREAM)
 				r.add_child(l)
 				_perks.add_child(r)
 				Kit.fit(l, _perk_width)
@@ -326,12 +329,12 @@ func _tutorial() -> void:
 	if TouchControls.scheme() == "one":
 		texts[0] = "Push the stick to run.\nPush up to jump.\nHold it up to keep jumping." if TouchControls.fixed() else "Slide a thumb to run.\nFlick up or down to jump."
 	elif _touch.thumb():
-		var sides := ["Right", "Left"] if Save.setting("flip_controls") else ["Left", "Right"]
-		texts[0] = ("%s thumb: push to run.\n%s thumb: tap to jump." if TouchControls.fixed() else "%s thumb: lean to run.\n%s thumb: tap to jump.") % sides
+		var sides := [tr("Right"), tr("Left")] if Save.setting("flip_controls") else [tr("Left"), tr("Right")]
+		texts[0] = tr("%s thumb: push to run.\n%s thumb: tap to jump." if TouchControls.fixed() else "%s thumb: lean to run.\n%s thumb: tap to jump.") % sides
 	elif Device.pc:
-		texts[0] = "%s to run.\nHold %s to jump higher." % [Device.prompt("run"), Device.prompt("jump")]
+		texts[0] = Languages.text("%s to run.\nHold %s to jump higher.") % [tr(Device.prompt("run")), tr(Device.prompt("jump"))]
 	var gates := [2, 6, 11]
 	if _hint_step < 3 and game.score >= gates[_hint_step]:
 		_hint_step += 1
-	_hint.text = texts[_hint_step]
+	_hint.text = tr(texts[_hint_step])
 	_touch.highlight = _hint_step == 0

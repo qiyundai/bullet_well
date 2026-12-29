@@ -263,7 +263,7 @@ func hurt(from_dir: Vector2, cause: String) -> bool:
 		return true
 	if self_revives > 0:
 		self_revives -= 1
-		game.fx.text(position + Vector2(0, -60), "STITCHED UP!", Color("a5e07a"))
+		game.fx.text(position + Vector2(0, -60), tr("STITCHED UP!"), Color("a5e07a"))
 		rescue(false)
 		return true
 	alive = false
@@ -289,7 +289,7 @@ func fell() -> void:
 		self_revives -= 1
 		saved = true
 	if saved:
-		game.fx.text(position + Vector2(0, -60), "SAVED!", Color("7fd8ff"))
+		game.fx.text(position + Vector2(0, -60), tr("SAVED!"), Color("7fd8ff"))
 		rescue(false)
 	else:
 		alive = false

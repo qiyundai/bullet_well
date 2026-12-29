@@ -1,8 +1,5 @@
 class_name SettingsScreen extends Page
 
-const CREDITS := "Made with Godot Engine.\nDrawn with help from OpenAI Codex.\nFonts: Frijole (OFL), Kenney Future (CC0).\nPurchases: godot-iap (MIT)."
-
-
 var _grid: GridContainer
 
 
@@ -20,6 +17,7 @@ func _fill() -> void:
 	clear(list)
 	_grid = cards(1)
 	list.add_child(_grid)
+	_choice("Language", Languages.NAMES[Save.setting("language")], func() -> void: app.set_screen(LanguageScreen.new(app)))
 	_slider("Music", "ui/music", "music", 0.0, 1.0)
 	_slider("Sounds", "ui/sound", "sfx", 0.0, 1.0)
 	if Device.pc:
@@ -41,7 +39,7 @@ func _fill() -> void:
 				Save.set_setting("stick_left", not Save.setting("stick_left"))
 				_fill.call_deferred())
 		if scheme != "one":
-			_choice("Run with", "%s thumb" % ControlsScreen.run_side(), func() -> void:
+			_choice("Run with", Languages.text("%s thumb") % tr(ControlsScreen.run_side()), func() -> void:
 				Save.set_setting("flip_controls", not Save.setting("flip_controls"))
 				_fill.call_deferred())
 		if scheme != "buttons":
@@ -61,8 +59,10 @@ func _fill() -> void:
 		Save.data.tutorial_done = false
 		app.start_run()))
 	_grid.add_child(_wide("Erase progress", "red", _confirm_erase))
-	list.add_child(Kit.centered(Kit.label(CREDITS, 18, Kit.MUTED, false, true)))
-	list.add_child(Kit.centered(Kit.label("Version %s" % ProjectSettings.get_setting("application/config/version", "1.0.0"), 18, Kit.MUTED)))
+	var credits := "\n".join([tr("Made with Godot Engine."), tr("Drawn with help from OpenAI Codex."),
+		tr("Fonts") + ": Frijole, Noto Sans (OFL), Kenney Future (CC0).", tr("Purchases") + ": godot-iap (MIT)."])
+	list.add_child(Kit.centered(Kit.label(credits, 18, Kit.MUTED, false, true)))
+	list.add_child(Kit.centered(Kit.label(Languages.text("Version %s") % ProjectSettings.get_setting("application/config/version", "1.0.0"), 18, Kit.MUTED)))
 
 
 func _ready() -> void:
@@ -78,7 +78,7 @@ func _wide(text: String, color: String, on_press: Callable) -> Button:
 func _card(title: String) -> HBoxContainer:
 	var p := Kit.panel("card", 20)
 	var r := Kit.hbox(16)
-	var l := Kit.label(title, 25)
+	var l := Kit.label(title, 25, Kit.CREAM, false, true)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	r.add_child(l)
 	p.add_child(r)
@@ -146,7 +146,10 @@ func _controls() -> void:
 
 
 func _confirm_erase() -> void:
-	app.set_overlay(ConfirmScreen.new(app, "Erase everything?", "Coins, unlocks and records will be gone for good.%s" % (" Your Daily Well purchase stays." if Save.data.daily_well_owned else ""), "Erase", func() -> void:
+	var message := tr("Coins, unlocks and records will be gone for good.")
+	if Save.data.daily_well_owned:
+		message += " " + tr("Your Daily Well purchase stays.")
+	app.set_overlay(ConfirmScreen.new(app, "Erase everything?", message, "Erase", func() -> void:
 		Save.reset_all()
 		Sfx.apply_volumes()
 		app.show_menu()))

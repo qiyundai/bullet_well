@@ -357,8 +357,8 @@ func biome_at(idx: int) -> Dictionary:
 		var b: Dictionary = DB.BIOMES[1 + (idx * 5 + (1 if Device.demo else 2)) % (n - 1)]
 		out = a.duplicate()
 		out.base = a.id
-		out.name = "Deep " + String(a.name).trim_prefix("The ")
-		out.tip = "Something from the %s followed you." % b.name
+		out.name = tr("Deep %s") % tr(a.name).trim_prefix("The ")
+		out.tip = tr("Something from the %s followed you.") % tr(b.name).trim_prefix("The ")
 		if Device.demo and idx == n:
 			out.tip = "That's every demo stage. How deep can you go?"
 		out.plats = a.plats.duplicate()
@@ -684,7 +684,7 @@ func kill_enemy(e: Enemy, bounces: int, bonus: int, how: String) -> void:
 		if _fang_kills >= 8:
 			_fang_kills = 0
 			player.add_shield()
-			fx.text(player.position + Vector2(0, -70), "SHIELD", Color("7fd8ff"))
+			fx.text(player.position + Vector2(0, -70), tr("Shield").to_upper(), Color("7fd8ff"))
 	e.die(Vector2(signf(e.position.x - player.position.x), 0))
 	if perk("blast") > 0 and how != "blast" and e.kind != "bomb":
 		explode(e.position, 110.0, false, 0)
@@ -720,7 +720,7 @@ func combo_mult() -> int:
 func add_points(n: int, pos: Vector2, label := "") -> void:
 	var m := combo_mult() * (2 if powers.has("star") else 1) * (2 if event == "overdrive" else 1)
 	bonus_score += n * m
-	fx.text(pos, ("%s +%d" % [label, n * m]).strip_edges(), Color("ffd23c") if m > 1 else Color.WHITE, 24 + mini(m, 4) * 3)
+	fx.text(pos, ("%s +%d" % [tr(label), n * m]).strip_edges(), Color("ffd23c") if m > 1 else Color.WHITE, 24 + mini(m, 4) * 3)
 	hud_dirty.emit()
 
 
@@ -767,7 +767,7 @@ func _power(kind: String, pos: Vector2) -> void:
 		return
 	run.powerups += 1
 	var info: Dictionary = DB.POWERUPS[kind]
-	fx.text(pos + Vector2(0, -30), String(info.name).to_upper(), Color("8be04a"))
+	fx.text(pos + Vector2(0, -30), tr(info.name).to_upper(), Color("8be04a"))
 	fx.ring(pos, Color("ffe98a"), 90.0)
 	Sfx.play("powerup")
 	Haptics.medium()

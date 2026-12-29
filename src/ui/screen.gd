@@ -3,7 +3,7 @@ class_name Screen extends Control
 ## On desktop one control always holds the focus; see App._process.
 
 var app: App
-var body := VBoxContainer.new()
+var body: VBoxContainer
 var column := 720.0
 var first: Control            # takes the focus when the screen opens
 var back_hint := "Back"
@@ -31,7 +31,7 @@ func frame(pad := 24) -> void:
 	m.add_theme_constant_override("margin_bottom", int(safe.y) + pad + (44 if column > 720.0 else 0))
 	m.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	add_child(m)
-	body.add_theme_constant_override("separation", 16)
+	body = Kit.vbox(16)
 	body.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	m.add_child(body)
 
@@ -58,7 +58,7 @@ func header(title: String, back: Callable) -> void:
 	var b := Kit.icon_button("ui/back", back)
 	b.set_meta("back", true)
 	row.add_child(b)
-	var l := Kit.label(title, 38, Kit.CREAM, true)
+	var l := Kit.fit(Kit.label(title, 38, Kit.CREAM, true), column - 368.0)
 	l.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	l.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
 	row.add_child(l)

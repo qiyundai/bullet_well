@@ -13,11 +13,11 @@ func _init(a: App) -> void:
 	g.add_theme_constant_override("v_separation", 6)
 	for p: Array in [["Best", s.best], ["Runs", s.runs], ["Defeated", s.kills], ["Bosses", s.bosses], ["Ricochet kills", s.trick], ["Close calls", s.close],
 			["Best combo", s.combo], ["Height climbed", s.height]]:
-		g.add_child(Kit.expand(Kit.label(p[0], 20, Kit.MUTED)))
+		g.add_child(Kit.expand(Kit.label(p[0], 20, Kit.MUTED, false, true)))
 		g.add_child(Kit.label(Kit.commas(int(p[1])), 22, Kit.GOLD))
 	stats.add_child(g)
 	list.add_child(stats)
-	list.add_child(Kit.label("%d of %d earned" % [Save.data.achievements.size(), DB.achievements().size()], 24, Kit.MUTED))
+	list.add_child(Kit.label(Languages.text("%d of %d earned") % [Save.data.achievements.size(), DB.achievements().size()], 24, Kit.MUTED))
 	# Closest to done first; earned ones sink to the bottom.
 	var order := DB.achievements()
 	order.sort_custom(func(x: Dictionary, y: Dictionary) -> bool: return _rank(x) > _rank(y))
@@ -48,7 +48,7 @@ func _row(a: Dictionary) -> Control:
 	for kind: String in ["character", "gun", "hat", "trail"]:
 		for item: Dictionary in Save.items(kind):
 			if item.unlock.get("ach", "") == a.id and DB.available(kind, item.id):
-				v.add_child(Kit.label("Unlocks %s" % item.name, 19, Color("8fc4ff")))
+				v.add_child(Kit.label(Languages.text("Unlocks %s") % tr(item.name), 19, Color("8fc4ff")))
 	r.add_child(v)
 	r.add_child(Kit.icon("pickups/coin", 28))
 	r.add_child(Kit.label(str(int(a.coins)), 22, Kit.GOLD))

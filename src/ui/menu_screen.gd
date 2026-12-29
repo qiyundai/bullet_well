@@ -27,7 +27,7 @@ func _init(a: App) -> void:
 	var top := Kit.hbox(12)
 	var lv := Kit.panel("dark", 12)
 	var lr := Kit.hbox(10)
-	lr.add_child(Kit.label("LV %d" % Save.data.level, 26, Kit.GOLD))
+	lr.add_child(Kit.label(Languages.text("LV %d") % Save.data.level, 26, Kit.GOLD))
 	var xp := Kit.bar(float(Save.data.xp) / DB.xp_for_level(Save.data.level), Color("5aa9ff"), 20)
 	xp.custom_minimum_size.x = 120
 	lr.add_child(xp)
@@ -49,7 +49,7 @@ func _init(a: App) -> void:
 	if Device.demo:
 		body.add_child(Kit.centered(Kit.label("DEMO", 34, Kit.CREAM, true)))
 	if Save.data.stats.best > 0:
-		body.add_child(Kit.centered(Kit.label("BEST %d" % Save.data.stats.best, 34, Kit.GOLD, true)))
+		body.add_child(Kit.centered(Kit.label(Languages.text("BEST %d") % Save.data.stats.best, 34, Kit.GOLD, true)))
 
 	# Side buttons.
 	var side := Kit.hbox(0)
@@ -129,7 +129,7 @@ func _build_wide(hero: HeroView) -> void:
 	if Device.demo:
 		left.add_child(Kit.centered(Kit.label("DEMO", 34, Kit.CREAM, true)))
 	if Save.data.stats.best > 0:
-		left.add_child(Kit.centered(Kit.label("BEST %d" % Save.data.stats.best, 40, Kit.GOLD, true)))
+		left.add_child(Kit.centered(Kit.label(Languages.text("BEST %d") % Save.data.stats.best, 40, Kit.GOLD, true)))
 
 	var side := Kit.vbox(16)
 	side.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -138,7 +138,7 @@ func _build_wide(hero: HeroView) -> void:
 	var top := Kit.hbox(12)
 	var lv := Kit.panel("dark", 12)
 	var lr := Kit.hbox(10)
-	lr.add_child(Kit.label("LV %d" % Save.data.level, 26, Kit.GOLD))
+	lr.add_child(Kit.label(Languages.text("LV %d") % Save.data.level, 26, Kit.GOLD))
 	var xp := Kit.bar(float(Save.data.xp) / DB.xp_for_level(Save.data.level), Color("5aa9ff"), 20)
 	xp.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lr.add_child(xp)

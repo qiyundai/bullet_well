@@ -100,7 +100,7 @@ func _tile(item: Dictionary) -> Control:
 		if Save.owns(kind, picked):
 			Save.equip(kind, picked)
 		_refresh())
-	b.custom_minimum_size = Vector2(0, 178)
+	b.custom_minimum_size = Vector2(0, 178 if Languages.current == "en" else 206)
 	b.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	if item.id == picked:
 		first = b
@@ -137,13 +137,13 @@ func _tile(item: Dictionary) -> Control:
 		r.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		if not DB.available(kind, item.id):
 			r.add_child(Kit.icon("ui/lock", 22))
-			r.add_child(Kit.label("Full game", 18, Color("ffb3a0")))
+			r.add_child(Kit.fit(Kit.label("Full game", 18, Color("ffb3a0")), 102.0))
 		elif item.unlock.has("coins"):
 			r.add_child(Kit.icon("pickups/coin", 22))
 			r.add_child(Kit.label(Kit.commas(item.unlock.coins), 19, Kit.GOLD))
 		else:
 			r.add_child(Kit.icon("ui/lock", 22))
-			r.add_child(Kit.label("LV %d" % item.unlock.level if item.unlock.has("level") else "Trophy", 18, Color("8fc4ff")))
+			r.add_child(Kit.label(Languages.text("LV %d") % item.unlock.level if item.unlock.has("level") else "Trophy", 18, Color("8fc4ff")))
 		v.add_child(r)
 	return b
 
@@ -151,8 +151,8 @@ func _tile(item: Dictionary) -> Control:
 func _show_detail() -> void:
 	var item := DB.find(Save.items(kind), picked)
 	_hero.override = {kind: picked}
-	_name.text = item.name
-	_desc.text = item.get("desc", "A look. Purely for style.")
+	_name.text = tr(item.name)
+	_desc.text = tr(item.get("desc", "A look. Purely for style."))
 	clear(_stats)
 	if kind == "gun":
 		for s: Array in [["Fire rate", clampf(0.62 / float(item.rate), 0.1, 1.0)], ["Speed", clampf(item.speed / 900.0, 0.1, 1.0)],

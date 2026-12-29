@@ -23,4 +23,4 @@ func _init() -> void:
 
 
 func _name(v: float) -> void:
-	_word.text = "Zero lag" if v > 0.97 else "Quick" if v > 0.65 else "Balanced" if v > 0.3 else "Relaxed"
+	_word.text = tr("Zero lag" if v > 0.97 else "Quick" if v > 0.65 else "Balanced" if v > 0.3 else "Relaxed")

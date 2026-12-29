@@ -91,7 +91,7 @@ func _ready() -> void:
 	# Reach every control on every page
 	for m: Array in [["menu", func() -> Screen: return MenuScreen.new(app)], ["blobs", func() -> Screen: return CollectionScreen.new(app, "character")], ["guns", func() -> Screen: return CollectionScreen.new(app, "gun")],
 			["upgrades", func() -> Screen: return UpgradeScreen.new(app)], ["missions", func() -> Screen: return MissionScreen.new(app)], ["trophies", func() -> Screen: return TrophyScreen.new(app)],
-			["gifts", func() -> Screen: return GiftScreen.new(app)], ["daily", func() -> Screen: return ChallengeScreen.new(app)], ["settings", func() -> Screen: return SettingsScreen.new(app)]]:
+			["gifts", func() -> Screen: return GiftScreen.new(app)], ["daily", func() -> Screen: return ChallengeScreen.new(app)], ["languages", func() -> Screen: return LanguageScreen.new(app)], ["settings", func() -> Screen: return SettingsScreen.new(app)]]:
 		app.set_screen(m[1].call())
 		await wait(0.2)
 		var r := reachable(app._screen)
@@ -101,7 +101,7 @@ func _ready() -> void:
 	await wait(0.6)
 	var lic: LicencesScreen = app._overlay
 	var r2 := reachable(lic)
-	ok(r2[0] == r2[1] and r2[1] == 6 and focus_text() == "Godot Engine", "licences: %d of %d controls reachable" % r2)
+	ok(r2[0] == r2[1] and r2[1] == 11 and focus_text() == "Godot Engine", "licences: %d of %d controls reachable" % r2)
 	await tap(KEY_DOWN)
 	await tap(KEY_ENTER)
 	await wait(0.8)

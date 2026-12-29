@@ -27,6 +27,8 @@ func _init(a: App) -> void:
 	_entry("Parts inside Godot", godot_parts)
 	_section("Fonts")
 	_entry("Frijole", _file.bind("res://assets/fonts/Frijole-OFL.txt"))
+	for family: String in ["Noto Sans", "Noto Sans Arabic", "Noto Sans CJK", "Noto Sans Devanagari", "Noto Sans Thai"]:
+		_entry(family, _file.bind("res://assets/fonts/noto/%s-OFL.txt" % family.replace(" ", "")))
 	_entry("Kenney Future Narrow", func() -> String: return "Kenney Future Narrow by Kenney (www.kenney.nl), with a redrawn X.\n\nReleased under Creative Commons Zero (CC0 1.0):\nhttps://creativecommons.org/publicdomain/zero/1.0/")
 	_section("Purchases")
 	_entry("godot-iap and OpenIAP", func() -> String: return _file("res://addons/godot-iap/LICENSE") + "\n\n" + _file("res://addons/godot-iap/THIRD_PARTY_NOTICES.md"))
@@ -34,11 +36,13 @@ func _init(a: App) -> void:
 		_section("Android libraries")
 		var used := {}
 		for e: Dictionary in JSON.parse_string(_file(ANDROID)).entries:
-			var title: String = e.get("title", (e.names[0] as String).trim_suffix(" library") + ("" if e.names.size() == 1 else " and %d more" % (e.names.size() - 1)))
+			var title: String = e.get("title", (e.names[0] as String).trim_suffix(" library"))
+			if not e.has("title") and e.names.size() > 1:
+				title += " + " + (tr("%d more") % (e.names.size() - 1))
 			used[title] = int(used.get(title, 0)) + 1
 			if used[title] > 1:
 				title += " (%d)" % used[title]
-			_entry(title, func() -> String: return "Used by: %s\n\n%s" % [", ".join(PackedStringArray(e.names)), e.text])
+			_entry(title, func() -> String: return e.text, tr("Used by: %s") % ", ".join(PackedStringArray(e.names)))
 
 
 static func _file(path: String) -> String:
@@ -65,20 +69,22 @@ func _section(text: String) -> void:
 	list.add_child(Kit.label(text, 24, Kit.GOLD))
 
 
-func _entry(text: String, source: Callable) -> void:
+func _entry(text: String, source: Callable, attribution := "") -> void:
 	var b := Kit.button(text, "dark", Callable(), "", 24)
 	Kit.fit(b.get_node("Row/Text"), 560.0)
 	b.custom_minimum_size = Vector2(0, 72)
 	b.pressed.connect(func() -> void:
 		_opened_from = b
-		read(text, source.call()))
+		read(text, source.call(), attribution))
 	list.add_child(b)
 
 
-func read(heading: String, text: String) -> void:
+func read(heading: String, text: String, attribution := "") -> void:
 	clear(_page)
 	_page.add_child(Kit.label(heading, 28, Kit.GOLD, false, true))
 	_page.add_child(Kit.spacer(14))
+	if not attribution.is_empty():
+		_page.add_child(Kit.label(attribution + "\n", 17, Kit.CREAM, false, true))
 	_waiting = pieces(text)
 	_list_scroll.hide()
 	_reader.show()
@@ -107,7 +113,8 @@ static func pieces(text: String) -> PackedStringArray:
 func _process(d: float) -> void:
 	super(d)
 	for i in mini(3, _waiting.size()):
-		var l := Kit.label(_waiting[0], 17, Kit.CREAM, false, true)
+		var l := Kit.label("", 17, Kit.CREAM, false, true)
+		l.text = _waiting[0]
 		l.add_theme_font_override("font", _font)
 		_page.add_child(l)
 		_waiting.remove_at(0)

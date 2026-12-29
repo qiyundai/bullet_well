@@ -26,21 +26,21 @@ func _init(a: App) -> void:
 	var perk := DB.find(DB.PERKS, c.perk)
 	var ev: Dictionary = DB.EVENTS[c.event]
 	for r: Array in [["guns/" + gun.id, "Gun", gun.name, gun.desc], ["perks/" + perk.id, "Free perk", perk.name, perk.desc],
-			["ui/calendar", "Weather", String(ev.name).capitalize(), "This event keeps coming back."]]:
+			["ui/calendar", "Weather", tr(ev.name).capitalize(), "This event keeps coming back."]]:
 		var card := Kit.panel("card", 20)
 		var row := Kit.hbox(18)
 		row.add_child(Kit.icon(r[0], 88))
 		var v := Kit.vbox(2)
 		v.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		v.add_child(Kit.label(r[1], 20, Kit.MUTED))
-		v.add_child(Kit.label(r[2], 28, Kit.GOLD))
+		v.add_child(Kit.label(r[2], 28, Kit.GOLD, false, true))
 		v.add_child(Kit.label(r[3], 20, Kit.CREAM, false, true))
 		row.add_child(v)
 		card.add_child(row)
 		rules.add_child(card)
 	if not a.wide():
 		goal.add_child(Kit.spacer())
-	goal.add_child(Kit.centered(Kit.label("Score %d" % int(c.goal), 58, Kit.CREAM, true)))
+	goal.add_child(Kit.centered(Kit.label(Languages.text("Score %d") % int(c.goal), 58, Kit.CREAM, true)))
 	var rr := Kit.hbox(8)
 	rr.alignment = BoxContainer.ALIGNMENT_CENTER
 	if won:
@@ -51,7 +51,7 @@ func _init(a: App) -> void:
 		rr.add_child(Kit.label(str(int(c.coins)), 30, Kit.GOLD))
 	goal.add_child(rr)
 	if best > 0:
-		goal.add_child(Kit.centered(Kit.label("Your best today: %d" % best, 24, Kit.MUTED)))
+		goal.add_child(Kit.centered(Kit.label(Languages.text("Your best today: %d") % best, 24, Kit.MUTED)))
 	if not a.wide():
 		goal.add_child(Kit.spacer())
 	else:
@@ -72,7 +72,7 @@ func _refresh_actions() -> void:
 		if Leaderboard.enabled():
 			_actions.add_child(Kit.button("Global scores", "blue", app.show_leaderboard, "ui/trophy", 28))
 		if Iap.store_required and not Save.data.daily_well_owned and Iap.price != "":
-			var unlock := Kit.button("Unlock every day  %s" % Iap.price, "purple", Iap.buy, "ui/lock", 28)
+			var unlock := Kit.button(Languages.text("Unlock every day  %s") % Iap.price, "purple", Iap.buy, "ui/lock", 28)
 			unlock.disabled = Iap.busy
 			_actions.add_child(unlock)
 		first = play
@@ -83,7 +83,7 @@ func _refresh_actions() -> void:
 		checking.disabled = true
 		first = checking
 	elif Iap.available():
-		first = Kit.button("Unlock  %s" % Iap.price, "yellow", Iap.buy, "ui/lock", 32)
+		first = Kit.button(Languages.text("Unlock  %s") % Iap.price, "yellow", Iap.buy, "ui/lock", 32)
 	else:
 		first = Kit.button("Retry store", "blue", Iap.retry, "ui/retry", 28)
 	_actions.add_child(first)

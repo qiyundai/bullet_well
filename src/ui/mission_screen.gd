@@ -3,7 +3,7 @@ class_name MissionScreen extends Page
 
 func _init(a: App) -> void:
 	super(a, "Missions")
-	body.add_child(Kit.label("Finish one and a new one takes its place.", 22, Kit.MUTED))
+	body.add_child(Kit.label("Finish one and a new one takes its place.", 22, Kit.MUTED, false, true))
 	list = scroller()
 	_fill()
 
@@ -13,7 +13,7 @@ func _fill() -> void:
 	scroll_keys = true
 	for i: int in Save.data.missions.size():
 		list.add_child(row(Save.data.missions[i], _claim.bind(i)))
-	list.add_child(Kit.centered(Kit.label("%d completed" % Save.data.stats.missions, 22, Kit.MUTED)))
+	list.add_child(Kit.centered(Kit.label(Languages.text("%d completed") % Save.data.stats.missions, 22, Kit.MUTED)))
 
 
 func _claim(i: int) -> void:

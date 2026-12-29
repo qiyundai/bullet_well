@@ -8,10 +8,10 @@ func _init(a: App, _cause: String) -> void:
 	box.add_child(Kit.centered(Kit.label(str(a.game.score), 96, Color.WHITE, true)))
 	var best: int = Save.data.stats.best
 	if a.game.score <= best and best - a.game.score <= 25:
-		text("Only %d from your best" % (best - a.game.score + 1), 26, Kit.GOLD)
+		text(Languages.text("Only %d from your best") % (best - a.game.score + 1), 26, Kit.GOLD)
 	var cost := a.game.revive_cost()
-	action("Revive  %s" % Kit.commas(cost), "green", _pay, "pickups/coin", 38)
-	text("You have %s" % Kit.commas(Save.data.coins), 22)
+	action(Languages.text("Revive  %s") % Kit.commas(cost), "green", _pay, "pickups/coin", 38)
+	text(Languages.text("You have %s") % Kit.commas(Save.data.coins), 22)
 	action("End run", "dark", app.finish_run)
 
 

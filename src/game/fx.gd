@@ -16,7 +16,7 @@ var _smoke_tex: Array[Texture2D] = []
 var _flame_tex: Array[Texture2D] = []
 var _flash_tex: Texture2D
 var _clock := 0.0
-var _font: Font = preload("res://assets/fonts/Frijole-Regular.ttf")
+var _font: Font = Kit.HEAD if Languages.current == "en" else Languages.font(Languages.current)
 
 
 func _init() -> void:

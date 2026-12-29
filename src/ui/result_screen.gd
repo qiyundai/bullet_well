@@ -15,7 +15,7 @@ func _init(a: App, run: Dictionary, out: Dictionary, won: int) -> void:
 	var tw := create_tween()
 	tw.tween_method(func(v: float) -> void: big.text = str(int(v)), 0.0, float(run.score), minf(0.9, 0.2 + run.score * 0.01))
 	if not out.record:
-		text("Best %d" % best, 24)
+		text(Languages.text("Best %d") % best, 24)
 
 	var line := Kit.hbox(26)
 	line.alignment = BoxContainer.ALIGNMENT_CENTER
@@ -28,15 +28,15 @@ func _init(a: App, run: Dictionary, out: Dictionary, won: int) -> void:
 	box.add_child(line)
 
 	if won > 0:
-		text("Daily challenge won! +%d coins" % won, 25, Color("8be04a"))
+		text(Languages.text("Daily challenge won! +%d coins") % won, 25, Color("8be04a"))
 
 	var lr := Kit.hbox(10)
-	var lv := Kit.label("LV %d" % int(out.before.level), 24, Color("8fc4ff"))
+	var lv := Kit.label(Languages.text("LV %d") % int(out.before.level), 24, Color("8fc4ff"))
 	lr.add_child(lv)
 	var bar := Kit.bar(float(out.before.xp) / DB.xp_for_level(int(out.before.level)), Color("5aa9ff"), 26)
 	bar.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	lr.add_child(bar)
-	lr.add_child(Kit.label("+%d XP" % int(out.xp), 20, Kit.MUTED))
+	lr.add_child(Kit.label(Languages.text("+%d XP") % int(out.xp), 20, Kit.MUTED))
 	box.add_child(lr)
 	var t2 := create_tween()
 	t2.tween_interval(0.5)
@@ -44,7 +44,7 @@ func _init(a: App, run: Dictionary, out: Dictionary, won: int) -> void:
 		t2.tween_property(bar, "value", 1.0, 0.35)
 		t2.tween_callback(func() -> void:
 			bar.value = 0.0
-			lv.text = "LV %d" % (int(out.before.level) + i + 1)
+			lv.text = Languages.text("LV %d") % (int(out.before.level) + i + 1)
 			Sfx.play("levelup" if Sfx.has("levelup") else "unlock"))
 	t2.tween_property(bar, "value", float(Save.data.xp) / DB.xp_for_level(Save.data.level), 0.4)
 
@@ -59,7 +59,7 @@ func _init(a: App, run: Dictionary, out: Dictionary, won: int) -> void:
 			var ic := Kit.icon({"character": "characters/", "gun": "guns/", "hat": "hats/", "trail": ""}[r.kind] + (r.data.id if r.kind != "trail" else "pickups/star"), 66)
 			ic.size_flags_horizontal = Control.SIZE_SHRINK_CENTER
 			v.add_child(ic)
-			v.add_child(Kit.centered(Kit.label(r.data.name, 18)))
+			v.add_child(Kit.centered(Kit.fit(Kit.label(r.data.name, 18), 190.0)))
 			p.add_child(v)
 			gifts.add_child(p)
 	if gifts.get_child_count() > 0:
@@ -75,7 +75,7 @@ func _init(a: App, run: Dictionary, out: Dictionary, won: int) -> void:
 		if Save.mission_done(m):
 			done += 1
 	if done > 0:
-		action("%d mission%s ready" % [done, "" if done == 1 else "s"], "purple", func() -> void:
+		action(Languages.text("Missions ready: %d") % done, "purple", func() -> void:
 			app.show_menu()
 			app.set_screen(MissionScreen.new(app)), "ui/list", 24)
 
@@ -98,13 +98,13 @@ func _init(a: App, run: Dictionary, out: Dictionary, won: int) -> void:
 
 func _post(run_id: String, score: int, status: Label, button: Button) -> void:
 	button.disabled = true
-	status.text = "Sending score…"
+	status.text = tr("Sending score…")
 	var result := await Leaderboard.submit(run_id, score)
 	if is_queued_for_deletion():
 		return
 	button.disabled = false
 	if result.get("error") in Leaderboard.TRY_LATER:
-		status.text = "Score saved. Retry in a minute." if result.error == "rate_limited" else "Score saved. It sends when you’re online."
+		status.text = tr("Score saved. Retry in a minute." if result.error == "rate_limited" else "Score saved. It sends when you’re online.")
 		Kit.set_text(button, "Retry")
 		if button.pressed.is_connected(app.show_leaderboard):
 			button.pressed.disconnect(app.show_leaderboard)
@@ -114,9 +114,9 @@ func _post(run_id: String, score: int, status: Label, button: Button) -> void:
 		button.pressed.connect(app.show_leaderboard)
 	Kit.set_text(button, "Scores")
 	if result.has("error") or result.personal == null:
-		status.text = "Day ended" if result.get("error") in ["expired", "sunday_closed"] else "Unranked"
+		status.text = tr("Day ended" if result.get("error") in ["expired", "sunday_closed"] else "Unranked")
 	else:
-		status.text = "Rank #%d   /   Best %d" % [result.personal.rank, result.personal.score]
+		status.text = Languages.text("Rank #%d   /   Best %d") % [result.personal.rank, result.personal.score]
 
 
 func _next_goal() -> void:
@@ -137,18 +137,18 @@ func _next_goal() -> void:
 				near = d
 				pick = item
 				kind = k
-				why = ("%s coins to go" % Kit.commas(int(item.unlock.coins) - Save.data.coins) if Save.data.coins < item.unlock.coins else "You can afford this!") \
-					if item.unlock.has("coins") else "Unlocks at level %d" % int(item.unlock.level)
+				why = (Languages.text("%s coins to go") % Kit.commas(int(item.unlock.coins) - Save.data.coins) if Save.data.coins < item.unlock.coins else "You can afford this!") \
+					if item.unlock.has("coins") else Languages.text("Unlocks at level %d") % int(item.unlock.level)
 	if pick.is_empty():
 		if Device.demo and Save.KINDS.keys().all(func(k: String) -> bool: return Save.data.owned[k].size() >= DB.DEMO[k].size()):
 			text("Demo complete!", 26, Color("8be04a"))
-			text("The full game has %d more unlocks and %d more stages." % [_full_game_unlocks(), DB.BIOMES.size() - DB.stages()], 20)
+			text(Languages.text("The full game has %d more unlocks and %d more stages.") % [_full_game_unlocks(), DB.BIOMES.size() - DB.stages()], 20)
 		return
 	var p := Kit.panel("dark", 14)
 	var r := Kit.hbox(14)
 	r.add_child(Kit.icon({"character": "characters/", "gun": "guns/", "hat": "hats/", "trail": ""}[kind] + (pick.id if kind != "trail" else "pickups/star"), 60))
 	var v := Kit.vbox(0)
-	v.add_child(Kit.label("Next: %s" % pick.name, 24))
+	v.add_child(Kit.label(Languages.text("Next: %s") % tr(pick.name), 24))
 	v.add_child(Kit.label(why, 20, Kit.GOLD))
 	r.add_child(v)
 	p.add_child(r)

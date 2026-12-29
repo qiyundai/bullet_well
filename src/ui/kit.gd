@@ -61,11 +61,17 @@ static func key(text: String) -> Control:
 
 static func label(text: String, size := 24, color := CREAM, head := false, wrap := false) -> Label:
 	var l := Label.new()
-	l.text = text
+	l.auto_translate_mode = Node.AUTO_TRANSLATE_MODE_DISABLED
+	l.text = Languages.text(text)
+	if Languages.current == "ar":
+		l.text_direction = Control.TEXT_DIRECTION_AUTO
 	l.add_theme_font_size_override("font_size", size)
 	l.add_theme_color_override("font_color", color)
-	if head:
+	if Languages.current != "en":
+		l.add_theme_font_override("font", Languages.font(Languages.current))
+	elif head:
 		l.add_theme_font_override("font", HEAD)
+	if head:
 		l.add_theme_constant_override("outline_size", maxi(6, int(size * 0.28)))
 		l.add_theme_color_override("font_outline_color", Color.BLACK)
 	if wrap:
@@ -182,7 +188,7 @@ static func icon_button(icon_path: String, on_press: Callable, color := "dark", 
 
 
 static func set_text(b: Button, text: String) -> void:
-	(b.get_node("Row/Text") as Label).text = text
+	(b.get_node("Row/Text") as Label).text = Languages.text(text)
 
 
 static func price_button(cost: int, on_press: Callable) -> Button:

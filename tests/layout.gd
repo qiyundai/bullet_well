@@ -96,7 +96,7 @@ func tour(state: String) -> void:
 			await look("collection detail %s %s" % [i.id, state], 0.0)
 	for s: Array in [["upgrades", func() -> Screen: return UpgradeScreen.new(app)], ["trophies", func() -> Screen: return TrophyScreen.new(app)],
 			["gifts", func() -> Screen: return GiftScreen.new(app)], ["daily", func() -> Screen: return daily("2026-12-28T12:00:00")], ["daily sunday", func() -> Screen: return daily("2026-12-27T12:00:00")],
-			["settings", func() -> Screen: return SettingsScreen.new(app)]]:
+			["languages", func() -> Screen: return LanguageScreen.new(app)], ["settings", func() -> Screen: return SettingsScreen.new(app)]]:
 		app.set_screen(s[1].call())
 		await look(s[0] + " " + state)
 	if not Device.pc:
@@ -212,7 +212,9 @@ func in_run() -> void:
 		await look("demo complete", 1.2)
 		if opt.out != "":
 			get_viewport().get_texture().get_image().save_png(opt.out + "/demo_complete_%s.png" % shape)
-	app.set_overlay(ConfirmScreen.new(app, "Erase everything?", "Coins, unlocks and records will be gone for good. Your Daily Well purchase stays.", "Erase", func() -> void: pass))
+	var settings := SettingsScreen.new(app)
+	settings._confirm_erase()
+	settings.free()
 	await look("confirm")
 	app.set_overlay(null)
 

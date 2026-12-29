@@ -20,7 +20,7 @@ func _init(a: App, done := Callable()) -> void:
 	stick.pressed.connect(func() -> void:
 		Save.set_setting("fixed_stick", not TouchControls.fixed())
 		Kit.set_text(stick, stick_text())
-		_one_text.text = _one_what())
+		_one_text.text = tr(_one_what()))
 	box.add_child(stick)
 	_option("two", "One thumb leans to run. The other taps to jump.")
 	_one_text = _option("one", _one_what())
@@ -38,7 +38,7 @@ static func stick_name() -> String:
 
 
 static func stick_text() -> String:
-	return "Stick: %s" % stick_name().to_lower()
+	return Languages.text("Stick: %s") % Languages.text(stick_name()).to_lower()
 
 
 func _one_what() -> String:
@@ -57,12 +57,12 @@ func _option(id: String, what: String) -> Label:
 	var l := Kit.label(what, 19, Kit.CREAM, false, true)
 	v.add_child(l)
 	if id == "two":
-		var flip := Kit.button("Run: %s thumb" % run_side(), "dark", Callable(), "", 20)
+		var flip := Kit.button(Languages.text("Run: %s thumb") % tr(run_side()), "dark", Callable(), "", 20)
 		flip.name = "Flip"
 		flip.custom_minimum_size.y = 64
 		flip.pressed.connect(func() -> void:
 			Save.set_setting("flip_controls", not Save.setting("flip_controls"))
-			Kit.set_text(flip, "Run: %s thumb" % run_side()))
+			Kit.set_text(flip, Languages.text("Run: %s thumb") % tr(run_side())))
 		v.add_child(flip)
 	var b := Kit.button("Choose", "yellow", _pick.bind(id), "", 26)
 	b.name = "Choose_" + id

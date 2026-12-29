@@ -34,11 +34,13 @@ Endless play is free and ad-free. Pickups earn 1.5× base value, extra rerolls a
 
 See [mobile release setup](docs/RELEASE.md) for Daily Well pricing and restoration.
 
+The game and demo support 18 languages. Players can follow their device language or choose one in Settings → Language. See [localization](docs/LOCALIZATION.md) for the translation catalogue, fonts and checks.
+
 Every Sunday from 00:00 to 24:00 UTC, anyone can open **Daily Well → Global scores → Play ranked** without buying anything or signing in. The [leaderboard](leaderboard/README.md) uses Cloudflare Workers and D1. Wide and standard playfields have separate rankings, as do demo and full builds. Weekday rankings are currently limited to private testing.
 
 ## Demo
 
-`Device.demo` is on in builds from the "Windows Demo" export preset, or when the game is run with `-- demo`. `DB.DEMO` in `src/data/db.gd` lists everything a demo player can reach: change that table to change the demo. It keeps its own save file (`demo.json`).
+`Device.demo` is on in the Web, Windows and Linux demo presets and when running with `-- demo`. The demo uses the content listed in `DB.DEMO` in `src/data/db.gd` and its own save file (`demo.json`). Run `python tools/package_demo.py --godot PATH_TO_GODOT` to build and verify all three archives.
 
 `godot --headless --path . --export-release "Windows Demo" build/windows-demo/BulletWellDemo.exe`
 
@@ -52,6 +54,7 @@ godot --headless --path . res://tests/unit.tscn      # economy, saves, unlocks, 
 godot --headless --path . res://tests/purchases.tscn
 godot --headless --path . res://tests/ranked.tscn
 godot --headless --path . res://tests/counts.tscn    # optional play counts
+godot --headless --path . res://tests/languages.tscn
 godot --headless --path . res://tests/licences.tscn  # every licence text is complete
 godot --headless --path . res://tests/flow.tscn      # menu, touch, death, revive, results
 godot --headless --path . res://tests/thumb.tscn     # leaning and tapping at 60 and 120 Hz

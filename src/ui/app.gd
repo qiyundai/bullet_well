@@ -28,10 +28,10 @@ func _ready() -> void:
 	_toast_layer.layer = 40
 	for l: CanvasLayer in [_ui, _overlay_layer, _toast_layer]:
 		add_child(l)
-	Save.achievement.connect(func(a: Dictionary) -> void: toast("ui/trophy", a.name, "+%d coins" % int(a.coins)))
+	Save.achievement.connect(func(a: Dictionary) -> void: toast("ui/trophy", a.name, Languages.text("+%d coins") % int(a.coins)))
 	Iap.message.connect(func(t: String) -> void: toast("ui/bag", t, ""))
 	Iap.well_day_changed.connect(_refresh_well)
-	Leaderboard.sent.connect(func(s: Dictionary) -> void: toast("ui/trophy", "Ranked score sent", "Rank #%d" % int(s.personal.rank)))
+	Leaderboard.sent.connect(func(s: Dictionary) -> void: toast("ui/trophy", "Ranked score sent", Languages.text("Rank #%d") % int(s.personal.rank)))
 	var resend := Timer.new()
 	resend.wait_time = 30.0
 	resend.autostart = true
@@ -41,7 +41,7 @@ func _ready() -> void:
 	add_child(resend)
 	_live = scene_file_path != ""
 	if Device.demo:
-		get_window().title = "Bullet Well Demo"
+		get_window().title = tr("Bullet Well Demo")
 	_toast_layer.add_child(_hints)
 	Device.setup_actions()
 	if Device.pc:
@@ -354,9 +354,9 @@ func _run_toasts() -> void:
 		var r := Kit.hbox(14)
 		r.add_child(Kit.icon(d.icon, 52))
 		var v := Kit.vbox(0)
-		v.add_child(Kit.label(d.title, 26, Kit.GOLD))
+		v.add_child(Kit.fit(Kit.label(d.title, 26, Kit.GOLD), 555.0))
 		if d.sub != "":
-			v.add_child(Kit.label(d.sub, 20))
+			v.add_child(Kit.fit(Kit.label(d.sub, 20), 555.0))
 		r.add_child(v)
 		p.add_child(r)
 		_toast_layer.add_child(p)

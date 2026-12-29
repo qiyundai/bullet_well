@@ -1,0 +1,19 @@
+[remap]
+
+importer="csv_translation"
+type="Translation"
+uid="uid://dxt7bhqk8kgnv"
+
+[deps]
+
+files=["res://src/i18n/messages.es.translation", "res://src/i18n/messages.fr.translation", "res://src/i18n/messages.de.translation", "res://src/i18n/messages.it.translation", "res://src/i18n/messages.pt_BR.translation", "res://src/i18n/messages.ru.translation", "res://src/i18n/messages.pl.translation", "res://src/i18n/messages.tr.translation", "res://src/i18n/messages.ja.translation", "res://src/i18n/messages.ko.translation", "res://src/i18n/messages.zh_CN.translation", "res://src/i18n/messages.zh_TW.translation", "res://src/i18n/messages.id.translation", "res://src/i18n/messages.ar.translation", "res://src/i18n/messages.hi.translation", "res://src/i18n/messages.th.translation", "res://src/i18n/messages.vi.translation"]
+
+source_file="res://src/i18n/messages.csv"
+dest_files=["res://src/i18n/messages.es.translation", "res://src/i18n/messages.fr.translation", "res://src/i18n/messages.de.translation", "res://src/i18n/messages.it.translation", "res://src/i18n/messages.pt_BR.translation", "res://src/i18n/messages.ru.translation", "res://src/i18n/messages.pl.translation", "res://src/i18n/messages.tr.translation", "res://src/i18n/messages.ja.translation", "res://src/i18n/messages.ko.translation", "res://src/i18n/messages.zh_CN.translation", "res://src/i18n/messages.zh_TW.translation", "res://src/i18n/messages.id.translation", "res://src/i18n/messages.ar.translation", "res://src/i18n/messages.hi.translation", "res://src/i18n/messages.th.translation", "res://src/i18n/messages.vi.translation"]
+
+[params]
+
+compress=1
+delimiter=0
+unescape_keys=false
+unescape_translations=true

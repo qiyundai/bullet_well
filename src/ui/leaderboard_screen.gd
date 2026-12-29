@@ -39,7 +39,7 @@ func _load_scores() -> void:
 	_play.disabled = true
 	_refresh.disabled = true
 	_wide = app.wide()
-	_status.text = "Loading scores…"
+	_status.text = tr("Loading scores…")
 	for child in _rows.get_children():
 		child.queue_free()
 	var data := await Leaderboard.send_unsent()
@@ -49,7 +49,7 @@ func _load_scores() -> void:
 		return
 	_refresh.disabled = false
 	if data.has("error"):
-		_status.text = _problem(data.error)
+		_status.text = tr(_problem(data.error))
 		first = _refresh
 		return
 	_day = int(data.day)
@@ -57,14 +57,17 @@ func _load_scores() -> void:
 	var rules := Save.daily_challenge(_day)
 	var gun := DB.find(DB.GUNS, rules.gun)
 	var perk := DB.find(DB.PERKS, rules.perk)
-	_status.text = "%s   /   %s   /   %d %s" % [date, String(data.board).capitalize(), data.total, "player" if data.total == 1 else "players"]
+	var board := tr("Wide" if _wide else "Standard")
+	if Device.demo:
+		board = tr("DEMO") + " · " + board
+	_status.text = "   /   ".join([date, board, tr("Players: %d") % data.total])
 	var loadout := Kit.hbox(12)
 	loadout.alignment = BoxContainer.ALIGNMENT_CENTER
 	for item: Array in [["characters/pip", "Pip"], ["guns/" + gun.id, gun.name], ["perks/" + perk.id, perk.name]]:
 		loadout.add_child(Kit.icon(item[0], 44))
 		loadout.add_child(Kit.fit(Kit.label(item[1], 22), 180))
 	_rows.add_child(loadout)
-	_rows.add_child(Kit.centered(Kit.label("%s  /  No upgrades or revives" % String(DB.EVENTS[rules.event].name).capitalize(), 21, Kit.MUTED)))
+	_rows.add_child(Kit.centered(Kit.label(Languages.text("%s  /  No upgrades or revives") % tr(DB.EVENTS[rules.event].name).capitalize(), 21, Kit.MUTED)))
 	if data.entries.is_empty():
 		_rows.add_child(Kit.spacer())
 		var trophy := Kit.icon("ui/trophy", 108)
@@ -112,7 +115,7 @@ func _enter() -> void:
 	if is_queued_for_deletion() or app._screen != self:
 		return
 	if ticket.has("error"):
-		_status.text = _problem(ticket.error)
+		_status.text = tr(_problem(ticket.error))
 		_refresh.disabled = false
 		_play.disabled = false
 		return
